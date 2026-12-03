@@ -13,7 +13,8 @@ allowed-tools: "Read,Bash,Glob,Grep"
 ```
 yunxiao-workflow-router/
 ├── SKILL.md
-├── config.json              # 唯一配置文件 (含 token + 业务配置)
+├── config.example.json      # 配置模板 (入库)
+├── config.json              # 本地实际配置 (含 token, 已 gitignore, 禁止提交)
 ├── scripts/
 │   ├── yunxiao-client.js    # 云效 API 客户端 (自动集成 Git 历史分析)
 │   ├── git-history-analyzer.js  # Git 历史提交分析器
@@ -28,9 +29,9 @@ yunxiao-workflow-router/
 
 **深度集成**: 触发后自动执行完整流程: 拉取上下文 → 分析影响面 → 生成 skill 调用配置 → (可选) 自动调用 superpowers。
 
-## 配置 (唯一文件: config.json)
+## 配置 (本地文件: config.json, 模板: config.example.json)
 
-所有配置集中在 skill 根目录的 `config.json`, 字段说明:
+从 `config.example.json` 复制出 `config.json` 后填写; `config.json` 已被 `.gitignore` 忽略, 禁止提交。字段说明:
 
 - `token`: 云效 Personal Access Token (敏感, 禁止提交)
 - `organizationId`: 云效组织 ID
@@ -45,7 +46,7 @@ yunxiao-workflow-router/
 
 ## 安全前置 (强约束)
 
-- `config.json` 含 token, **必须**加入 `.gitignore`, 禁止提交、禁止分享、禁止粘贴到聊天/issue
+- `config.json` 含 token, 已加入 `.gitignore` (只入库 `config.example.json` 模板), 禁止提交、禁止分享、禁止粘贴到聊天/issue
 - 日志中禁止打印 token / cookie / authorization header
 - `output/` 中包含工作项原文与附件, 视为业务敏感数据, 同样不要提交
 

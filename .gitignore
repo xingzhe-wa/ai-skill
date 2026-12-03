@@ -2,3 +2,6 @@
 !/yunxiao-workflow-router/.claude/
 !/yunxiao-workflow-router/CLAUDE.md
 !/yuque-comment/IDEA.md
+
+# yunxiao-workflow-router 本地配置（含 token，禁止入库，模板见 config.example.json）
+yunxiao-workflow-router/config.json

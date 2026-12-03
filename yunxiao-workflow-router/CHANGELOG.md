@@ -1,4 +1,13 @@
-# 优化总结：Git 历史集成
+# CHANGELOG
+
+## 2026-12-03 · 文档规范化
+
+- CHANGELOG 重构为按日期条目；原「Git 历史集成」详细记录保留为下方 2026-05-19 条目
+- config 模板化：仓库入库 `config.example.json` 模板，本地 `config.json`（含 token）加入 `.gitignore` 不再入库（见 SKILL.md 安全前置）
+- 修正旧条目中提到但未实际入库的文件说明：`CLAUDE.md`、`config.example.json` 现以本次调整后的实际结构为准
+- README 增加配置模板说明与 SKILL.md 指引
+
+## 2026-05-19 · 优化总结：Git 历史集成
 
 ## 概述
 

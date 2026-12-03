@@ -5,3 +5,9 @@ hermes:安装好hermes后，规范SOUL/USR/MEMORIES这三个灵魂文档，定�
 yunxiao-workflow-router:封装了公司开发模式（需求产出-》分析-》设计-》开发）一整套流程的skill，通过云效编码就可以完成一条龙服务，开发人员关注测试和编译验收就可以
 
 yuque-comment:语雀文档私有评论-谷歌浏览器插件，对于一些他人文档的独到理解，隐私评论私有化到本地
+
+javactl:Java 进程管理脚本（Linux 下查看/kill Java 进程，抓取 PID、启动时间、端口、jar 启动类与 jar 位置）
+
+rule:个人协作与流程规则沉淀（如 discuss-before-diverging，先对齐再发散）
+
+qmjianli:全民简历云简历自动化编辑实测 playbook（Quill 操作/日期选择/拖拽排序/分页区修复循环与踩坑清单）

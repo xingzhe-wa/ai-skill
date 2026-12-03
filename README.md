@@ -11,3 +11,9 @@ javactl:Java 进程管理脚本（Linux 下查看/kill Java 进程，抓取 PID�
 rule:个人协作与流程规则沉淀（如 discuss-before-diverging，先对齐再发散）
 
 qmjianli:全民简历云简历自动化编辑实测 playbook（Quill 操作/日期选择/拖拽排序/分页区修复循环与踩坑清单）
+
+## 文档规范
+
+- 每个子项目目录提供 `README.md`（简介/结构/用法）与 `CHANGELOG.md`（按日期的迭代记录；人格/配置类目录如 hermes 可省略 CHANGELOG）
+- 涉密配置（token 等）一律本地持有并加入 `.gitignore`，仓库只入库 `*example*` 模板
+- `rule/` 收录跨项目通用规则，规则文件自带使用说明与放置位置

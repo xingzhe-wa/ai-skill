@@ -14,7 +14,7 @@ qmjianli:全民简历云简历自动化编辑实测 playbook（Quill 操作/日�
 
 company/fabu:飞步工作站自定义 Skill 双层权威源备份（12 个个人通用 + 5 个 PSA 工作区 Skill、全 Agent 一键同步脚本 `sync-skills.py` 与迁移清单）
 
-pstack:基于 `cursor/plugins/pstack` 精选改造的多 Agent 工程化迭代棘轮套件（`wuan-mode` 总控 + 12 个高频独立 Skill + 24 条原子工程原则 + 6-Agent 统一适配表，含禁止自动提交等全局红线覆写，经 `sync-skills.py` 软链分发至全本机 Agent）
+pstack:基于 `cursor/plugins/pstack` 精选改造的多 Agent 工程化迭代棘轮与通用 VibeCoding 套件（`wuan-mode` 总控 + 15 个高频独立 Skill + 24 条原子工程原则 + VibeCoding 4 心法速查卡 + 6-Agent 统一适配表，内置跨机/跨企业零依赖一键同步脚本 `pstack/scripts/install_pstack.py`）
 
 ## 文档规范
 

@@ -28,7 +28,8 @@ description: 吴安的工程化迭代总控模式（基于 pstack 精选改造�
 
 ## 三、核心规则（Non-negotiables）
 
-- **首轮对齐**：开工前用 1–2 句话复述目标与最小改动边界；若无歧义直接推进，有分叉则一次问清。
+- **首轮对齐**：开工前先用大白话复述目标与最小改动边界（可随时显式调用 `/in-your-own-words`）；若需求模糊或存在分叉，先反追问对齐（必要时衔接 `grill-me`）再动手。
+- **目标驱动与证据验收**：少写死实现步骤、先定可证伪的完成判据与改动前后实证产物；词穷升维用 `/reframe`，拉深深度用 `/sharpen`，无现成剧本的大任务用 `/figure-it-out`。完整 4 条通用 VibeCoding 心法见 [references/vibecoding-playbook.md](./references/vibecoding-playbook.md)。
 - **派发子代理**：任何写代码或独立调研子代理的指令第一行写明：`先读取 <wuan-mode-dir>/worker.md 再开始任何工作。` 主代理始终拥有最终 diff 审查与验收责任，绝不直接照抄子代理自报结果。
 - **数据先行**：跨函数边界写逻辑前，先用 `/architect` 命名核心数据结构、状态唯一归属者与边界校验。
 - **实证优先**：拒绝「理论上没问题」「能编译」。每项关键结论给出证据等级（运行实证 / 源码行号 / 推断 / 待验证）。涉及性能或质量数字必过 `/benchmark-checklist`。
@@ -57,4 +58,6 @@ description: 吴安的工程化迭代总控模式（基于 pstack 精选改造�
 - **委派与元规则（3）**：`guard-the-context-window`、`never-block-on-the-human`（已收敛：仅限可逆本地探测）、`encode-lessons-in-structure`
 
 ### 3. 同级独立精选技能（`../<name>/SKILL.md`）
-`sharpen` · `why` · `architect` · `blast-radius` · `interrogate` · `correct` · `no-prose` · `create-verification-skill` · `maintain-verification-skill` · `ketchup` · `benchmark-checklist` · `show-me-your-work`
+- **通用 VibeCoding 4 心法**：`in-your-own-words` · `reframe` · `sharpen` · `figure-it-out` · `benchmark-checklist`
+- **工程防误伤与棘轮固坑**：`why` · `architect` · `blast-radius` · `interrogate` · `correct` · `no-prose` · `create-verification-skill` · `maintain-verification-skill`
+- **进度同步与跨机留痕**：`ketchup` · `show-me-your-work`

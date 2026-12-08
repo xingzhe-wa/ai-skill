@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 (v1.1.0)
+
+- 补齐日常通用 VibeCoding 4 大心法闭环（先对齐目标 → 敢提狠要求 → 少给步骤多给目标 → 拿证据验收），顶层 Skill 由 13 个扩充至 16 个：
+  - 新增 `in-your-own-words`（复述目标与真问题，模糊即反追问衔接 `grill-me`）；
+  - 新增 `reframe`（词穷升维：问题辨析 → 8–12 个专家术语 + 邻域类比与失效边界 → 重写需求）；
+  - 新增 `figure-it-out`（目标驱动自主闭环：可证伪完成判据 → 改前基线 → 假设循环 → TSV 审计留痕，叠加禁止自动提交红线）；
+  - 新增 `wuan-mode/references/vibecoding-playbook.md`（浓缩 4 大心法、`Put in / Leave out` 提问法则与「改动类型 ↔ 证据产物」速查表）并更新 `wuan-mode/SKILL.md`、`pstack/README.md` 与根 `README.md`；
+  - 新增零公司耦合、零依赖跨机一键同步脚本 `pstack/scripts/install_pstack.py`（支持自动探测本机 Agent、`--dry-run` / `--audit` / `--agents` / `--create-missing` / `--copy` / `--uninstall`），并在 `pstack/README.md` 补充换电脑/新企业初始化命令与给 Agent 的一键引导 Prompt。
+
 ## 2026-12-08 (v1.0.0)
 
 - 基于上游 `cursor/plugins/pstack`（`v0.15.51` / `ecaecf2`，MIT）完成多 Agent 精选改造与全中文权威源沉淀：

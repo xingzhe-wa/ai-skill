@@ -12,6 +12,10 @@ rule:个人协作与流程规则沉淀（如 discuss-before-diverging，先对�
 
 qmjianli:全民简历云简历自动化编辑实测 playbook（Quill 操作/日期选择/拖拽排序/分页区修复循环与踩坑清单）
 
+company/fabu:飞步工作站自定义 Skill 双层权威源备份（12 个个人通用 + 5 个 PSA 工作区 Skill、全 Agent 一键同步脚本 `sync-skills.py` 与迁移清单）
+
+pstack:基于 `cursor/plugins/pstack` 精选改造的多 Agent 工程化迭代棘轮套件（`wuan-mode` 总控 + 12 个高频独立 Skill + 24 条原子工程原则 + 6-Agent 统一适配表，含禁止自动提交等全局红线覆写，经 `sync-skills.py` 软链分发至全本机 Agent）
+
 ## 文档规范
 
 - 每个子项目目录提供 `README.md`（简介/结构/用法）与 `CHANGELOG.md`（按日期的迭代记录；人格/配置类目录如 hermes 可省略 CHANGELOG）

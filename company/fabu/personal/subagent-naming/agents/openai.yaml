@@ -1,0 +1,3 @@
+interface:
+  display_name: "Subagent Naming"
+  short_description: "Concise, self-explanatory names for spawned subagents"

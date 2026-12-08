@@ -1,0 +1,247 @@
+{
+  "meta": {
+    "title": "示例 · 星图结构",
+    "subtitle": "最小可运行示例：主线、支线、任务、事件、背景、矛盾",
+    "description": "演示 lanes / arcs / time / order 的最小用法"
+  },
+  "flowTypes": [
+    "mainline",
+    "subplot",
+    "quest",
+    "event",
+    "conflict"
+  ],
+  "lanes": [
+    {
+      "types": [
+        "quest"
+      ],
+      "y": -260,
+      "label": "任务"
+    },
+    {
+      "types": [
+        "subplot"
+      ],
+      "y": -130,
+      "label": "支线"
+    },
+    {
+      "types": [
+        "mainline"
+      ],
+      "y": 0,
+      "label": "主线"
+    },
+    {
+      "types": [
+        "event"
+      ],
+      "y": 130,
+      "label": "事件"
+    },
+    {
+      "types": [
+        "conflict"
+      ],
+      "y": 260,
+      "label": "矛盾"
+    },
+    {
+      "types": [
+        "character",
+        "faction"
+      ],
+      "y": 390,
+      "label": "人物 · 势力"
+    },
+    {
+      "types": [
+        "setting",
+        "item",
+        "theme"
+      ],
+      "y": 520,
+      "label": "背景 · 道具 · 主题"
+    }
+  ],
+  "arcs": [
+    {
+      "label": "第一幕 开端（1—10）",
+      "from": 1,
+      "to": 10
+    },
+    {
+      "label": "第二幕 转折（11—30）",
+      "from": 11,
+      "to": 30
+    }
+  ],
+  "nodes": [
+    {
+      "id": "m1",
+      "type": "mainline",
+      "name": "主角启程",
+      "time": 1,
+      "order": 1,
+      "tier": 0,
+      "summary": "故事开场：主角被卷入核心矛盾。",
+      "points": [
+        "确立主角处境",
+        "抛出核心悬念"
+      ]
+    },
+    {
+      "id": "m2",
+      "type": "mainline",
+      "name": "第一次挫败",
+      "time": 12,
+      "order": 2,
+      "tier": 0,
+      "summary": "冲突升级，主角遭遇关键失败。",
+      "points": [
+        "反派首次施压",
+        "主角认清差距"
+      ]
+    },
+    {
+      "id": "s1",
+      "type": "subplot",
+      "name": "同伴支线",
+      "time": 4,
+      "summary": "同伴的个人动机与主角交汇。"
+    },
+    {
+      "id": "q1",
+      "type": "quest",
+      "name": "寻找线索",
+      "time": 6,
+      "summary": "主角接下第一个明确目标。"
+    },
+    {
+      "id": "ev1",
+      "type": "event",
+      "name": "公开考验",
+      "time": 9,
+      "summary": "在众人面前发生的关键事件。"
+    },
+    {
+      "id": "c1",
+      "type": "conflict",
+      "name": "身份对立",
+      "time": 10,
+      "summary": "双方立场无法调和。"
+    },
+    {
+      "id": "ch1",
+      "type": "character",
+      "name": "主角",
+      "time": 1,
+      "summary": "视角人物。"
+    },
+    {
+      "id": "ch2",
+      "type": "character",
+      "name": "反派",
+      "time": 12,
+      "summary": "主要阻力来源。"
+    },
+    {
+      "id": "f1",
+      "type": "faction",
+      "name": "主角家族",
+      "time": 1,
+      "summary": "主角所属势力。"
+    },
+    {
+      "id": "w1",
+      "type": "setting",
+      "name": "故乡",
+      "time": 1,
+      "summary": "故事起始地点。"
+    },
+    {
+      "id": "i1",
+      "type": "item",
+      "name": "关键信物",
+      "time": 7,
+      "summary": "贯穿全篇的道具。"
+    },
+    {
+      "id": "t1",
+      "type": "theme",
+      "name": "成长与代价",
+      "time": 1,
+      "timeEnd": 30,
+      "summary": "全篇主题。"
+    }
+  ],
+  "edges": [
+    {
+      "source": "m1",
+      "target": "m2",
+      "kind": "main",
+      "label": "推进"
+    },
+    {
+      "source": "m1",
+      "target": "ch1",
+      "kind": "belong",
+      "label": "主角"
+    },
+    {
+      "source": "m1",
+      "target": "w1",
+      "kind": "belong",
+      "label": "地点"
+    },
+    {
+      "source": "m1",
+      "target": "s1",
+      "kind": "sub",
+      "label": "支线展开"
+    },
+    {
+      "source": "m1",
+      "target": "ev1",
+      "kind": "cause",
+      "label": "引发"
+    },
+    {
+      "source": "m2",
+      "target": "ch2",
+      "kind": "relation",
+      "label": "对抗"
+    },
+    {
+      "source": "ch2",
+      "target": "f1",
+      "kind": "belong",
+      "label": "对立"
+    },
+    {
+      "source": "q1",
+      "target": "i1",
+      "kind": "quest",
+      "label": "目标"
+    },
+    {
+      "source": "ev1",
+      "target": "c1",
+      "kind": "trigger",
+      "label": "激化"
+    },
+    {
+      "source": "c1",
+      "target": "m2",
+      "kind": "cause",
+      "label": "导致"
+    },
+    {
+      "source": "ch1",
+      "target": "t1",
+      "kind": "belong",
+      "label": "承载"
+    }
+  ]
+}

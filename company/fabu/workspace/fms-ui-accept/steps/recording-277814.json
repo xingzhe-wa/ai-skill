@@ -1,0 +1,39 @@
+{
+  "_doc": "M2 录屏动作清单（browser-use tab.recording.start 的 actions DSL）。坐标系 = 标签页视口 1280×720，和验收实测一致。段1 = 主路径（egress BF2045 / ingress BF2100 调整成功，全程会改测试数据但值与当前相同）；段2 = 三个校验分支（范围 Exceeded / QC 拒 / 间距拒，只弹提示不改数据）。单段 ≤90s。Confirm(1101,594) / Cancel(1027,594) 是选点对话框右下角实测坐标；Adjust(774,538)/(774,596) 是船身弹窗两行的实测坐标。",
+  "viewport": { "width": 1280, "height": 720 },
+  "fps": 25,
+  "settleMs": 600,
+  "showCursor": true,
+  "segments": [
+    {
+      "name": "277814-happy-path",
+      "maxDurationMs": 60000,
+      "actions": [
+        { "type": "wait", "durationMs": 1200 },
+        { "type": "click", "x": 610, "y": 185, "delayAfterMs": 1800 },
+        { "type": "click", "x": 774, "y": 538, "delayAfterMs": 1800 },
+        { "type": "click", "x": 415, "y": 230, "delayAfterMs": 900 },
+        { "type": "click", "x": 1101, "y": 594, "delayAfterMs": 2200 },
+        { "type": "click", "x": 774, "y": 596, "delayAfterMs": 1800 },
+        { "type": "click", "x": 744, "y": 230, "delayAfterMs": 900 },
+        { "type": "click", "x": 1101, "y": 594, "delayAfterMs": 2200 },
+        { "type": "wait", "durationMs": 800 }
+      ]
+    },
+    {
+      "name": "277814-validations",
+      "maxDurationMs": 60000,
+      "actions": [
+        { "type": "wait", "durationMs": 1000 },
+        { "type": "click", "x": 610, "y": 185, "delayAfterMs": 1800 },
+        { "type": "click", "x": 774, "y": 538, "delayAfterMs": 1800 },
+        { "type": "click", "x": 524, "y": 195, "delayAfterMs": 1400 },
+        { "type": "click", "x": 206, "y": 230, "delayAfterMs": 900 },
+        { "type": "click", "x": 1101, "y": 594, "delayAfterMs": 2200 },
+        { "type": "click", "x": 656, "y": 230, "delayAfterMs": 900 },
+        { "type": "click", "x": 1101, "y": 594, "delayAfterMs": 2200 },
+        { "type": "click", "x": 1027, "y": 594, "delayAfterMs": 900 }
+      ]
+    }
+  ]
+}

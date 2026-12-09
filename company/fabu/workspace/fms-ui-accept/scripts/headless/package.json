@@ -1,0 +1,10 @@
+{
+  "name": "fms-ui-accept-headless",
+  "private": true,
+  "type": "module",
+  "description": "fms-ui-accept 的 headless 执行内核：独立 Chrome，不碰用户浏览器、不抢焦点",
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "playwright-core": "^1.49.0"
+  }
+}

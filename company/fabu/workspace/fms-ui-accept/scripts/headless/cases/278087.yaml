@@ -1,0 +1,129 @@
+# CPYF10-278087 【PSA-FMS】ST 打点模式支持充电 —— headless UI 验收用例
+# 跑法: node run_case.mjs cases/278087.yaml --dir <issues/fms/278087/ui-accept>
+issue: CPYF10-278087
+title: 【PSA-FMS】ST 打点模式支持充电
+vehicle: auto                 # auto = 自动挑车（推荐）；也可写死车号，但需自己确认位姿非 0,0
+chargingStation: CP-W208
+
+# 前置：API 造干净起点（不走 UI，失败可重试）
+setup:
+  - api: resetToOp            # OP 模式 + override 关
+
+points:
+  - id: P1
+    page: 云控 · Job Monitoring · 车辆操作卡
+    action: ST 模式 + override 关闭时，悬停 Charging 菜单项
+    expect: Charging 置灰不可点，tooltip 显示 Please enable the override mode first
+    setup:
+      - { api: setMode, mode: SYSTEM_MODE_TN }
+      - { api: setOverride, on: false }
+      - { api: setMode, mode: SYSTEM_MODE_ST }
+    ui:
+      - { op: openCard }
+      - { op: assertMenuItem, code: vehicleOperate_singleCharging, disabled: true }
+      - { op: assertTooltip, code: vehicleOperate_singleCharging, equals: "Please enable the override mode first" }
+      - { op: shot }
+
+  - id: P2
+    page: 云控 · Job Monitoring · 车辆操作卡
+    action: ST 模式下点 Enable Override Mode 后再看 Charging
+    expect: Charging 变为可用（白色可点，不再置灰）
+    setup:
+      - { api: setOverride, on: true }
+    ui:
+      - { op: openCard }
+      - { op: assertMenuItem, code: vehicleOperate_singleCharging, disabled: false }
+      - { op: shot }
+
+  - id: P3
+    page: 云控 · Job Monitoring · 车辆操作卡
+    action: ST + override 开 + 车正在执行其他指令（非打点）时点 Charging
+    expect: "不弹选桩窗，只弹 Warning：Unable to charge: IGV is currently executing another instruction."
+    setup:
+      # TestSite 只能在 ST 模式下起，所以先导到 ST+override 开，再造非 OV 指令
+      - { api: setMode, mode: SYSTEM_MODE_TN }
+      - { api: setOverride, on: false }
+      - { api: setMode, mode: SYSTEM_MODE_ST }
+      - { api: setOverride, on: true }
+      - { api: injectOtherJob }
+    ui:
+      - { op: openCard }
+      - { op: clickMenuItem, code: vehicleOperate_singleCharging }
+      - { op: assertModal, contains: "Unable to charge: IGV is currently executing another instruction." }
+      - { op: assertNoModal, contains: "Select Charging Point" }
+      - { op: shot }
+
+  - id: P4
+    page: 云控 · Job Monitoring + 后端
+    action: ST + override 开 + 车有打点 OV 任务时点 Charging，选桩确认
+    expect: 弹选桩窗；确认后原打点任务作废（OV/CANCEL）、发出 go charging、TOS 回派 asgn CH 放行落地
+    setup:
+      - { api: setMode, mode: SYSTEM_MODE_TN }
+      - { api: setOverride, on: false }
+      - { api: setMode, mode: SYSTEM_MODE_ST }
+      - { api: setOverride, on: true }   # 打点必须先开 override
+      - { api: moveToPoint }
+    ui:
+      - { op: openCard }
+      - { op: clickMenuItem, code: vehicleOperate_singleCharging }
+      - { op: confirmChargingStation }
+      - { op: shot }
+    verify:
+      - { api: jobOrders, expect: "OV 任务已 CANCEL" }
+      - { api: solaceMessages, messageType: AHT_ASGN_NEW_JOB, expect: "processingStatus=SUCCESS" }
+      - { api: userActivity, expect: "ST Mode Manual Charging" }
+
+  - id: P5
+    page: 云控 · Job Monitoring · 车辆操作卡
+    action: OP 模式下 override 关时看 Charging；再开 override 后看 Charging
+    expect: override 关时 Charging 可用；override 开后置灰并提示 Please disable the override mode first（与改前一致）
+    setup:
+      - { api: resetToOp }
+    ui:
+      - { op: openCard }
+      - { op: assertMenuItem, code: vehicleOperate_singleCharging, disabled: false }
+      - { op: shot, name: P5a }
+    steps2:
+      - { api: setOverride, on: true }
+    ui2:
+      - { op: openCard }
+      - { op: assertMenuItem, code: vehicleOperate_singleCharging, disabled: true }
+      - { op: assertTooltip, code: vehicleOperate_singleCharging, equals: "Please disable the override mode first" }
+      - { op: shot, name: P5b }
+
+  - id: P6
+    page: Fault Diagnosis · User Activity
+    action: 按 IGV=<车号>、Activity=ST Mode Manual Charging 查询看板
+    expect: "看板出现 ST Mode Manual Charging 记录，Detail 为 Charge Point: CP-xxx"
+    setup:
+      - { api: ensureNoContainer }   # 车上有箱会被 110103 拒
+      - { api: setMode, mode: SYSTEM_MODE_TN }
+      - { api: setOverride, on: false }
+      - { api: setMode, mode: SYSTEM_MODE_ST }
+      - { api: setOverride, on: true }
+      - { api: chargeInSt }          # 真实做一次 ST 充电，看板才有记录
+    ui:
+      - { op: gotoUserActivity }
+      - { op: filterActivity, activity: "ST Mode Manual Charging" }
+      - { op: assertTableRow, contains: "ST Mode Manual Charging" }
+      - { op: shot }
+
+  - id: P7
+    page: 云控 · Job Monitoring + 后端
+    action: 先把车切到 TN 并开 override，再从 TN 切到 ST，然后看 override 状态
+    expect: 工单① 要求切到 ST 时默认 disable override（override=false），此时 Charging 应置灰
+    setup:
+      - { api: resetToOp }
+      - { api: setMode, mode: SYSTEM_MODE_TN }
+      - { api: setOverride, on: true }
+      - { api: setMode, mode: SYSTEM_MODE_ST }
+    ui:
+      - { op: openCard }
+      - { op: shot }
+    # 只记录事实，不自动判过/不过：工单里「技术方案1」把同一句划掉了，口径待产品拍板
+    observe:
+      - { api: getVehicle, field: override }
+
+# 收尾：无论成败都复位
+teardown:
+  - api: resetToOp

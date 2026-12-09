@@ -1,0 +1,20 @@
+[
+  { "op": "shot", "name": "guide-00-map.png", "pauseMs": 1000 },
+  { "op": "clickVessel", "x": 610, "y": 185 },
+  { "op": "assert", "re": "Vessel Voyage Code" },
+  { "op": "shot", "name": "guide-01-popup.png" },
+  { "op": "clickAdjust", "side": "egress" },
+  { "op": "shot", "name": "guide-02-pickmode.png" },
+  { "op": "pickBF", "side": "egress", "bf": 2045 },
+  { "op": "shot", "name": "guide-03-picked.png" },
+  { "op": "confirmModal" },
+  { "op": "assert", "re": "adjusted successfully" },
+  { "op": "assert", "re": "egress travel buffer:\\s*BF2045" },
+  { "op": "shot", "name": "guide-04-egress-updated.png", "pauseMs": 800 },
+  { "op": "clickAdjust", "side": "ingress" },
+  { "op": "pickBF", "side": "ingress", "bf": 2100 },
+  { "op": "confirmModal" },
+  { "op": "assert", "re": "adjusted successfully" },
+  { "op": "assert", "re": "ingress travel buffer:\\s*BF2100" },
+  { "op": "shot", "name": "guide-05-ingress-updated.png", "pauseMs": 800 }
+]

@@ -10,13 +10,13 @@ company/fabu/
 ├── CHANGELOG.md        # 备份迭代记录
 ├── MIGRATION.md        # 工作站迁移清单（源：~/.agents/MIGRATION.md）
 ├── sync-skills.py      # 全 Agent 软链同步与体检脚本（源：~/.agents/sync-skills.py）
-├── personal/           # 个人通用权威源（12 个，源：~/.agents/skills/）
-└── workspace/          # 公司/PSA 工作区权威源（5 个，源：/Users/wa/fabu/code/.agents/skills/）
+├── personal/           # 个人通用权威源（13 个，源：~/.agents/skills/）
+└── workspace/          # 公司/PSA 工作区权威源（6 个，源：/Users/wa/fabu/code/.agents/skills/）
 ```
 
-## 收录清单（共 17 个）
+## 收录清单（共 19 个）
 
-### 1. `personal/`（12 个，原位 `~/.agents/skills/`）
+### 1. `personal/`（13 个，原位 `~/.agents/skills/`）
 
 | Skill | 说明 |
 |---|---|
@@ -26,6 +26,7 @@ company/fabu/
 | `cad-stop-census` | TLL / 大士港 CAD 图纸（DWG）地面标识（STOP 等）提取、统计与版本对比 |
 | `firecrawl` | Firecrawl CLI 网页抓取与检索工作流 |
 | `grill-me` | 方案/设计深度追问与决策树对齐 |
+| `jumpserver-cli` | 通用 JumpServer 命令行只读接入（KoKo `p` 菜单 / `direct_ssh` / `jump_ssh` 与 PTY 原生回退） |
 | `novel-starmap` | 故事/剧本结构可视化交互 HTML 星图生成 |
 | `orchestrating-work` | 多步任务编排、子代理派发与阶段自检规则 |
 | `pull-all-repos` | 递归批量 `git pull` 指定目录下全部仓库 |
@@ -33,11 +34,12 @@ company/fabu/
 | `subagent-naming` | 并行子代理命名规范 |
 | `vibehub` | Vibe Coding 准确术语识别与对照说明 |
 
-### 2. `workspace/`（5 个，原位 `/Users/wa/fabu/code/.agents/skills/`）
+### 2. `workspace/`（6 个，原位 `/Users/wa/fabu/code/.agents/skills/`）
 
 | Skill | 说明 |
 |---|---|
 | `diag-pipeline-handoff` | 诊断平台（`fms-diagnose`）与执行流水线（`psa-pipeline`）跨仓架构边界与交接契约 |
+| `fms-ui-accept` | FMS 测试环境一键 UI 验收（headless 独立 Chrome，不抢焦点；YAML 用例 + 自动选车 + DOM 断言 + 后端取证，7 个验收点约 2 分钟） |
 | `e2e-sim-repro` | `fms-e2e-platform` 轻仿真复现与修后验证 SOP |
 | `monthly-okr` | 月度 OKR 四源采集、复盘统一版式与 ONES Wiki 读写 |
 | `psa-pipeline-context` | PSA 智能诊断平台架构、安全门禁与跨仓运维手册 |

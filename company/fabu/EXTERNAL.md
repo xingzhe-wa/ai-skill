@@ -1,78 +1,136 @@
-# EXTERNAL.md — 第三方 Skill 来源登记（不入库，按需安装）
+# EXTERNAL.md — 第三方 Skill 安装清单
 
-本文件记录**非本机自建**的 Skill 来源与安装方式。这些 Skill **不备份进本仓**：它们是第三方作品，有自己的 license、版本与更新节奏，收编进本仓会带来授权与更新冲突。
+本文件登记**非本人沉淀**的第三方 Skill。它们**不备份进本仓**（有自己的 license、版本与更新节奏），只在下面给出**可直接执行的安装命令**。
 
-新工作站还原时，Agent 读到本文件即可按「安装方式」一栏重建这些 Skill。
+> 新工作站还原时：Agent 读到本文件，按「安装命令」逐条执行即可，不需要人工找来源。
+> 自建 Skill 见 `personal/` 与 `workspace/`。
 
 ## 判定标准
 
-| 类型 | 是否入仓 | 判定依据 |
+| 类型 | 处理 | 判定依据 |
 |---|---|---|
-| 自建（个人通用 / 项目独有） | ✅ 入 `personal/`、`workspace/` | 无 license 字段、无 metadata.version、无上游 remote |
-| 第三方 | ❌ 仅登记本文件 | 有 `license:` 字段 / `metadata.version` / 独立上游仓库 / README 带官方安装说明 |
+| 自建 | 入 `personal/`、`workspace/` | 无 `license:` 字段、无 `metadata.version`、无独立上游 remote |
+| 第三方 | 只登记本文件 | 有 `license:` 字段 / `metadata.version` / 独立上游仓库 / README 带官方安装说明 |
 
 ---
 
-## 一、已安装（本机在用）
+## 一键安装（第三方全量）
 
-### superpowers（14 个 Skill）
+```bash
+# ① superpowers（14 个 Skill，最大的一项）
+git clone https://github.com/obra/superpowers.git ~/.agents/superpowers
+
+# ② 其余为单文件 Skill，从原发布渠道取 SKILL.md 后放入权威源
+#    （见下方逐项说明；若已在本机，重装时可从旧机 rsync）
+```
+
+装完后**必须**跑一遍同步，让所有 Agent 拿到软链：
+
+```bash
+python3 ~/.agents/sync-skills.py --audit   # 体检
+python3 ~/.agents/sync-skills.py           # 铺软链
+```
+
+---
+
+## 一、superpowers（14 个 Skill）
 
 - **来源**：`https://github.com/obra/superpowers.git`
-- **当前版本**：v6.3.0（commit `b36e082`）
-- **本地位置**：`~/.agents/superpowers/`（独立 git clone）
-- **覆盖 Skill**：`brainstorming`、`dispatching-parallel-agents`、`executing-plans`、`finishing-a-development-branch`、`receiving-code-review`、`requesting-code-review`、`subagent-driven-development`、`systematic-debugging`、`test-driven-development`、`using-git-worktrees`、`using-superpowers`、`verification-before-completion`、`writing-plans`、`writing-skills`
-- **安装方式**：
-  ```bash
-  git clone https://github.com/obra/superpowers.git ~/.agents/superpowers
-  # 之后由 sync-skills.py 自动软链到各 Agent（脚本会识别 ~/.agents/superpowers/skills）
-  python3 ~/.agents/sync-skills.py
-  ```
+- **版本**：v6.3.0（commit `b36e082`）
+- **本地位置**：`~/.agents/superpowers/`（独立 git clone，**不要**拷进本仓）
+- **包含**：`brainstorming`、`dispatching-parallel-agents`、`executing-plans`、`finishing-a-development-branch`、`receiving-code-review`、`requesting-code-review`、`subagent-driven-development`、`systematic-debugging`、`test-driven-development`、`using-git-worktrees`、`using-superpowers`、`verification-before-completion`、`writing-plans`、`writing-skills`
 
-### grill-me
+**安装命令**：
+```bash
+git clone https://github.com/obra/superpowers.git ~/.agents/superpowers
+python3 ~/.agents/sync-skills.py    # 脚本会自动识别 ~/.agents/superpowers/skills
+```
 
-- **来源**：公开的 Claude Code / Cowork 单文件 Skill（README 自带安装说明，未记录具体仓库）
-- **本地位置**：`~/.agents/skills/grill-me/`（`SKILL.md` + `README.md`）
-- **安装方式**：把 `SKILL.md` 放进任意 skill 目录即可：
-  ```bash
-  mkdir -p ~/.agents/skills/grill-me
-  # 将 SKILL.md 放入该目录，再跑 sync-skills.py
-  ```
-- **备注**：因只有两个文件且无 license，实际已随 `personal/grill-me/` 备份，但与自建 Skill 区分对待。
+---
+
+## 二、单文件第三方 Skill
+
+以下均需从**原发布渠道**获取 `SKILL.md`，放入 `~/.agents/skills/<name>/` 后再跑 `sync-skills.py`。
+
+### impeccable（v4.13.2）
+
+- **来源**：第三方设计类 Skill，`metadata.version: 4.13.2`
+- **结构**：`SKILL.md` + `reference/`（48 个）+ `scripts/`（13 个），约 2.3MB
+- **本地位置**：`~/.agents/skills/impeccable/`
+- **⚠️ 注意**：解压时**不要多套一层目录**（曾出现 `impeccable/impeccable/` 嵌套导致 132 个文件的错位）；正确结构是 `SKILL.md` 直接在 `impeccable/` 下。
+
+**安装命令**：
+```bash
+mkdir -p ~/.agents/skills/impeccable
+# 将解压后的 SKILL.md / reference/ / scripts/ 直接放入该目录
+python3 ~/.agents/sync-skills.py
+```
 
 ### frontend-design
 
-- **来源**：第三方 Skill（`SKILL.md` 内含 `license: Complete terms in LICENSE.txt`，但本地未随附 LICENSE 文件）
+- **来源**：第三方 Skill，`license: Complete terms in LICENSE.txt`
 - **本地位置**：`~/.agents/skills/frontend-design/`
-- **安装方式**：需从原发布渠道获取 `SKILL.md` 与 `LICENSE.txt` 一并放入
-- **⚠️ 待补**：`LICENSE.txt` 缺失，建议找回后一并归档，否则授权条款不明
+- **⚠️ 缺件**：本机只有 `SKILL.md`，**`LICENSE.txt` 缺失**，授权条款不明。迁移时需从原渠道补齐。
 
-### impeccable
+**安装命令**：
+```bash
+mkdir -p ~/.agents/skills/frontend-design
+# 放入 SKILL.md 与 LICENSE.txt
+python3 ~/.agents/sync-skills.py
+```
 
-- **来源**：第三方 Skill，`metadata.version: 4.13.2`
-- **本地位置**：`~/.agents/skills/impeccable/`
-- **结构**：`SKILL.md` + `reference/`（48 个）+ `scripts/`（13 个）+ `agents/` + `impeccable/`
-- **⚠️ 待核实**：`~/.claude/skills/impeccable`、`~/.cursor/skills/impeccable` 两份实体副本与权威源内容不同（权威源多 `agents/`、`impeccable/` 子目录，`SKILL.md` 与 `reference/*.md` 普遍存在差异）。**哪份为准尚未确认**，暂未统一为软链。
+### grill-me
+
+- **来源**：公开的 Claude Code / Cowork 单文件 Skill（README 含官方安装说明，未记录仓库地址）
+- **本地位置**：`~/.agents/skills/grill-me/`（`SKILL.md` + `README.md`）
+
+**安装命令**：
+```bash
+mkdir -p ~/.agents/skills/grill-me
+# 放入 SKILL.md 与 README.md
+python3 ~/.agents/sync-skills.py
+```
 
 ### firecrawl
 
 - **来源**：Firecrawl 官方 CLI 配套 Skill（`allowed-tools: Bash(firecrawl *)`）
+- **结构**：`SKILL.md` + `rules/install.md` + `rules/security.md`
 - **本地位置**：`~/.agents/skills/firecrawl/`
-- **安装方式**：随 Firecrawl CLI 使用；技能本体为单 `SKILL.md`，可复制到任意 skill 目录
-- **备注**：无 license 字段，实际已随 `personal/firecrawl/` 备份
+
+**安装命令**：
+```bash
+mkdir -p ~/.agents/skills/firecrawl/rules
+# 放入 SKILL.md 与 rules/{install,security}.md
+python3 ~/.agents/sync-skills.py
+```
 
 ---
 
-## 二、来源未确认（需补登记）
+## 三、迁移到新机器的完整顺序
 
-以下 Skill 无 license / version / 上游线索，按“自建”处理并已入仓；若日后确认是第三方，请移到本文件并移除备份：
+```bash
+# 1. 自建 Skill（从本仓还原）
+rsync -a company/fabu/personal/ ~/.agents/skills/
+rsync -a company/fabu/workspace/ /Users/wa/fabu/code/.agents/skills/
 
-`adapting-vpn-subscription`、`baoxiao`、`browser-ops`、`cad-stop-census`、`jumpserver-cli`、`novel-starmap`、`orchestrating-work`、`psa-env-log-triage`、`pull-all-repos`、`reporting-goal-progress`、`subagent-naming`、`vibehub`
+# 2. 第三方 Skill（本文件第 1、2 节）
+git clone https://github.com/obra/superpowers.git ~/.agents/superpowers
+#   其余四个手工放入 ~/.agents/skills/<name>/
 
----
+# 3. 同步脚本与清单
+cp company/fabu/sync-skills.py ~/.agents/sync-skills.py
+cp company/fabu/MIGRATION.md ~/.agents/MIGRATION.md
+chmod +x ~/.agents/sync-skills.py
 
-## 三、维护约定
+# 4. 铺软链 + 体检
+python3 ~/.agents/sync-skills.py
+python3 ~/.agents/sync-skills.py --audit
+```
 
-1. 新装第三方 Skill 后，**先登记本文件**，再决定是否入仓。
-2. 登记必须含：来源 URL 或发布渠道、版本、本地位置、**可复现的安装命令**。
-3. 第三方 Skill 升级时，更新本文件的版本号与日期。
-4. `sync-skills.py` 同步时会把 `~/.agents/superpowers/skills` 一并铺软链，无需手工逐个建链。
+## 四、维护约定
+
+1. **新装第三方 Skill 后先登记本文件**，再决定是否入仓（默认不入）。
+2. 每条记录必须含：来源、版本、本地位置、**可直接复制的安装命令**。
+3. 第三方升级时只更新本文件的版本号与日期，**不要**把本体拷进 `personal/`。
+4. 若某「第三方」后来确认是本人沉淀，从本文件移除并移入 `personal/`/`workspace/` 备份。
+5. 若某「自建」后来发现是第三方，反向操作。

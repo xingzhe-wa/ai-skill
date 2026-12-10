@@ -73,7 +73,9 @@ python3 ~/.agents/sync-skills.py --audit   # 只读盘点覆盖率
 └── MIGRATION.md   ← 工作站迁移步骤
 ```
 
-**第三方 skill 绝不放 `personal/` 或 `workspace/`**，只在 `EXTERNAL.md` 记来源 + 安装命令，让新机器上的 agent 能照着装。
+**第三方 skill 绝不放 `personal/` 或 `workspace/`**，只在 `EXTERNAL.md` 记来源 + **可直接复制执行的安装命令**，让新机器上的 agent 读到就照着装，不用人去找来源。
+
+判断自建 vs 第三方：有无 `license:` 字段 / `metadata.version` / 独立上游 remote / README 带官方安装说明。拿不准先问用户。
 
 ## 四、CHANGELOG 追加格式
 

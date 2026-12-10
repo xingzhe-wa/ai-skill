@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "<APP> 中文化",
+  "version": "0.1.0",
+  "description": "为 <APP> 提供非侵入式中文界面：按本地字典替换页面文案，可随时切回英文。",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://<APP_HOST>/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://<APP_HOST>/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "dict/zh-CN.json"
+      ],
+      "matches": [
+        "https://<APP_HOST>/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "<APP> 中文化",
+    "default_popup": "popup.html"
+  }
+}

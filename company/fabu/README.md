@@ -13,13 +13,13 @@ company/fabu/
 ├── EXTERNAL.md         # 第三方 Skill 登记（不入库，含安装方式）
 ├── MIGRATION.md        # 工作站迁移清单（源：~/.agents/MIGRATION.md）
 ├── sync-skills.py      # 全 Agent 软链同步与体检脚本（源：~/.agents/sync-skills.py）
-├── personal/           # 个人通用权威源（12 个，源：~/.agents/skills/）
-└── workspace/          # 公司/PSA 工作区权威源（7 个，源：/Users/wa/fabu/code/.agents/skills/）
+├── personal/           # 个人通用权威源（15 个，源：~/.agents/skills/）
+└── workspace/          # 公司/PSA 工作区权威源（12 个，源：/Users/wa/fabu/code/.agents/skills/）
 ```
 
-## 收录清单（共 19 个）
+## 收录清单（共 27 个）
 
-### 1. `personal/`（12 个，原位 `~/.agents/skills/`）
+### 1. `personal/`（15 个，原位 `~/.agents/skills/`）
 
 | Skill | 说明 |
 |---|---|
@@ -27,6 +27,9 @@ company/fabu/
 | `baoxiao` | 滴滴出行行程报销单 PDF 自动填入「杭州飞步费用报销单」并输出 `.xlsx` |
 | `browser-ops` | 浏览器子代理操控提效规则（JumpServer、xterm、canvas、截图+DOM） |
 | `cad-stop-census` | TLL / 大士港 CAD 图纸（DWG）地面标识（STOP 等）提取、统计与版本对比 |
+| `deploying-locally-with-docker` | 项目构建 Docker 镜像并在本机/自测机（Windows + Docker Desktop + WSL2）跑起来，含排障 |
+| `guarding-multi-project-changes` | 跨仓改动守则：proto / REST / WebSocket / Redis key / Solace topic 等契约变更前先查 projects.md |
+| `localizing-web-ui-with-browser-extension` | 非侵入式 Web 中文化：用浏览器插件翻译界面，不碰源码/构建/分支 |
 | `jumpserver-cli` | 通用 JumpServer 命令行只读接入（KoKo `p` 菜单 / `direct_ssh` / `jump_ssh` 与 PTY 原生回退） |
 | `novel-starmap` | 故事/剧本结构可视化交互 HTML 星图生成 |
 | `orchestrating-work` | 多步任务编排、子代理派发与阶段自检规则 |
@@ -36,7 +39,7 @@ company/fabu/
 | `sync-all-agent-skills` | **全 Agent Skill 同步与备份 SOP**（权威源 → 软链 → ai-skill 备份三步法） |
 | `vibehub` | Vibe Coding 准确术语识别与对照说明 |
 
-### 2. `workspace/`（7 个，原位 `/Users/wa/fabu/code/.agents/skills/`）
+### 2. `workspace/`（12 个，原位 `/Users/wa/fabu/code/.agents/skills/`）
 
 | Skill | 说明 |
 |---|---|
@@ -46,6 +49,11 @@ company/fabu/
 | `monthly-okr` | 月度 OKR 四源采集、复盘统一版式与 ONES Wiki 读写 |
 | `psa-env-log-triage` | **日志取证环境闸门**：公司内网 vs 客户现场 SIT 的通路选择、环境地图与证据链倒推约束 |
 | `psa-pipeline-context` | PSA 智能诊断平台架构、安全门禁与跨仓运维手册 |
+| `fms-docs-sync` | 让 `docs/fms-solace-handlers` 解析系列跟上相关仓主分支，机械部分自动落地、正文逐篇核 |
+| `sim-test-triage` | 需求/现场问题到验证阶段时，先判定走轻仿真、E2E YAML、world .scn 还是车端重仿真 |
+| `sync-repos` | 同步 workspace：从 hosts.conf 多机取并集、克隆缺失仓、只 fetch 不合并，跑完弹结果框 |
+| `sync-sessions` | 三台开发机的 Claude Code session 取并集，让 `claude --resume` 在任一台都能续上 |
+| `temp-doc` | 独立解析类产出文档落到 workspace `docs/` 并登记索引 |
 | `weekly-report` | 全仓周提交自动采集与 ONES Wiki 原生块周报实时同步 |
 
 ## 同步规则（三步法，缺一不可）

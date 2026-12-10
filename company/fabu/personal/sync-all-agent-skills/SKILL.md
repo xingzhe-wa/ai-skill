@@ -121,6 +121,16 @@ python3 ~/.agents/sync-skills.py --audit   # 只读盘点覆盖率
 
 新增 Agent 时改 `sync-skills.py` 的 `GLOBAL_AGENT_TARGETS` 列表。
 
+### ⚠️ 两类 `.claude/skills` 不要混为一谈
+
+| 路径 | 性质 | 处理 |
+|---|---|---|
+| `~/.claude/skills` | 本机 Claude Code 的 **Agent 目录** | 同步目标，全是软链 |
+| `/Users/wa/fabu/code/.claude/skills` | **code 工作区自己的** Claude Code skill 目录 | **不是权威源，不纳入备份** |
+| `/Users/wa/fabu/workspace/.claude/skills` | **workspace 工作区自己的** skill 目录 | **不是权威源，不纳入备份** |
+
+后两者是各工作区独立维护的 skill 位置，跟随各自仓库/工作区演进；把它们并入 `personal/`、`workspace/` 会造成重复与漂移。**用户提到「同步 agent」时不包含它们。**
+
 ## 七、自检清单
 
 - [ ] skill 实体在权威源，不在 Agent 目录

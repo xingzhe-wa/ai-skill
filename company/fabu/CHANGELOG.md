@@ -68,30 +68,20 @@
 
 上一段写下后复核发现，`impeccable`（2.3MB，含 `live-browser.js`、`font-index.json` 两个 >500KB 文件）、`frontend-design`（`license:` 字段）、`grill-me`（README 带官方安装说明）、`firecrawl`（Firecrawl 官方 CLI 配套）四个虽已登记 EXTERNAL.md，但仍被复制进了 `personal/`。按「第三方不入仓」的规则一并移出，最终 `personal/` 收敛为 12 个纯自建 Skill，`workspace/` 7 个，共 19 个。
 
-## 2026-12-10 · 全量收敛：两个独立 .claude 目录纳入 + 第三方改为纯命令清单
+## 2026-12-10 · 撤销「收敛两个独立 .claude 目录」（理解有误）
 
-起因：用户指出两点——① 第三方 Skill 应在 ai-skill 里做成「可直接执行的安装命令」，下次让 agent 照着装即可；② `/Users/wa/fabu/code/.claude/skills` 与 `/Users/wa/fabu/workspace/.claude/skills` 两个独立目录也要收敛。
+起因：我把 `code-.claude` 误读为「`code` 目录下的 Claude Code skill 目录，应并入权威源」。实际 `~/.claude` 与 `~/.agents/skills` 是两套不同用途的目录，`code/.claude/skills` 与 `workspace/.claude/skills` 是各工作区自己的 Claude Code skill 位置，**不属于本仓要备份的双层权威源**。用户纠正后回滚。
 
-**收敛新增 8 个 Skill**（此前只在 `.claude` 目录，未进权威源也无备份）：
+回滚内容（revert `e8b9ccd`）：
 
-- → `personal/`（3 个，跨项目通用工程规则，源 `code/.claude/skills`）：`deploying-locally-with-docker`、`guarding-multi-project-changes`、`localizing-web-ui-with-browser-extension`
-- → `workspace/`（5 个，工作区专属，源 `workspace/.claude/skills`）：`fms-docs-sync`、`sim-test-triage`、`sync-repos`、`sync-sessions`、`temp-doc`
+- 从 `personal/` 撤出 `deploying-locally-with-docker`、`guarding-multi-project-changes`、`localizing-web-ui-with-browser-extension`
+- 从 `workspace/` 撤出 `fms-docs-sync`、`sim-test-triage`、`sync-repos`、`sync-sessions`、`temp-doc`
+- 从两个权威源目录删除上述 8 个实体，`sync-skills.py` 清理各 Agent 的失效软链
+- 还原 `code/.claude/skills` 与 `workspace/.claude/skills` 下的 8 个实体目录（从本仓备份 + `code/.claude` git 恢复）
 
-**层级归位与去重**：
+**保留**（本次回滚不涉及）：
 
-- 上述 3 个通用规则同时出现在两个层级（全量刷新时被带到 `workspace/`），已按「通用→personal、项目专属→workspace」原则各留一份
-- `code/.claude/skills/sync-repos` 是只有 `hosts.conf`、无 `SKILL.md` 的空壳，已删除；实际实现以 `workspace/sync-repos` 为准（两者 `hosts.conf` 内容一致，无配置丢失）
+- `EXTERNAL.md` 的「安装命令清单」新版——第三方 Skill 只登记 `git clone` / `mkdir` 等可直接执行命令，是新工作站还原的依据
+- 误删的 `code/.claude/skills/sync-repos`（只有 `hosts.conf` 无 `SKILL.md` 的空壳）已按原样恢复
 
-**实体清零**：
-
-- `code/.claude/skills` 与 `workspace/.claude/skills` 的 8 个实体目录全部转软链（转换前逐个 `diff -rq` 校验一致）
-- 最终 10 个目录（8 个 Agent + 2 个独立 `.claude`）实体数全部为 0
-
-**EXTERNAL.md 重写为安装清单**：
-
-- 新增「一键安装（第三方全量）」段落，`superpowers` 一条 `git clone` 直接可用
-- 四个单文件第三方 Skill 各给出 `mkdir` + 放置 + `sync-skills.py` 的完整命令
-- 新增「迁移到新机器的完整顺序」：自建还原 → 第三方安装 → 脚本就位 → 铺软链体检
-- 记录 `impeccable` 曾出现 `impeccable/impeccable/` 多套一层、`frontend-design` 缺 `LICENSE.txt` 两个坑
-
-**最终规模**：`personal/` 15 个 + `workspace/` 12 个 = **27 个自建 Skill**，全部与权威源 `diff` 校验一致；第三方 5 项只在 `EXTERNAL.md` 登记。
+最终规模回到 `personal/` 12 个 + `workspace/` 7 个 = **19 个自建 Skill**。

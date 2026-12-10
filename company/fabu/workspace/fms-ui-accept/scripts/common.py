@@ -11,8 +11,42 @@ import subprocess
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 SKILL_DIR = os.path.dirname(HERE)
-# .claude/skills/fms-ui-accept/scripts → 上三级是控制台仓根（软链安装也按真实路径算）
-CONSOLE_REPO = os.path.realpath(os.path.join(SKILL_DIR, "..", "..", ".."))
+
+
+def _find_console_repo():
+    """定位控制台仓根（有 issues/fms 与 core/ 的那层）。
+
+    12-09 技能从 <控制台仓>/.claude/skills 迁到 <工作区>/.agents/skills：老的
+    「上三级」推算会落到工作区根，issues/ 就找不到了。改成优先环境变量，
+    其次从技能目录逐级上溯探测，最后才回退老布局。
+    """
+    def is_console(p):
+        return os.path.isdir(os.path.join(p, "issues", "fms")) and os.path.isfile(
+            os.path.join(p, "core", "config.py")
+        )
+
+    env = os.environ.get("FMS_UI_ACCEPT_CONSOLE_REPO")
+    if env:
+        return os.path.realpath(env)
+    # 老布局：<控制台仓>/.claude/skills/fms-ui-accept/scripts，上三级即仓根
+    d = HERE
+    for _ in range(8):
+        d = os.path.dirname(d)
+        if is_console(d):
+            return d
+    # 新布局 .agents/skills 不在控制台仓祖先链上，只能按已知位置找
+    home = os.path.expanduser("~")
+    for cand in (
+        os.path.join(home, "fabu", "code", "fms", "ones-issue-analysis"),
+        os.path.join(home, "workspace", "fms", "ones-issue-analysis"),
+    ):
+        if is_console(cand):
+            return os.path.realpath(cand)
+    return os.path.realpath(os.path.join(SKILL_DIR, "..", "..", ".."))
+
+
+# 软链安装也按真实路径算
+CONSOLE_REPO = _find_console_repo()
 # 工作区 = 控制台仓往上两级：本机 /Users/wa/fabu/code，开发机 ~/users/<人>/workspace（core/delivered.py 同一个算法）
 WORKSPACE = os.path.realpath(os.path.join(CONSOLE_REPO, "..", ".."))
 

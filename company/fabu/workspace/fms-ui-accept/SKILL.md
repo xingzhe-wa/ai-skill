@@ -7,6 +7,12 @@ description: 一键自动化 UI 验收（只在本地 Mac 跑）：工单提交�
 
 方案与里程碑：`/Users/wa/workfile/code/fms-ui-console/docs/方案.md`（2026-12-02 定稿）。
 核心：人只在开跑前确认一次（验收点 + 报文），其余全自动；产出让用户在测试验收前自己看一遍效果。
+
+> **⚠️ 最重要的提速规则（2026-12-09 实测教训）**
+> 单次验收 51 分钟，其中 **1137 秒（37%）是停下来等用户回答提问**——一次等 87 秒，一次等 **17.5 分钟**。
+> 开跑后**绝不再问用户**。跑到一半遇到环境问题（车被别人的残留单占着 / routing 卡死 / 车不可用）：
+> **自动换车绕开**，不要回头问。只有「所有合规车都不可用」才报错退出并一次性说明原因。
+> 唯一的停点是开跑前的验收点确认。
 产物在本地 `issues/fms/<slug>/ui-accept/`（`issues/` 不入库）：`facts.md/json`、`points.json → accept.json`、`shots/`、`sent/`、`accept.md`、`guide.html`。
 
 ## 两条执行路径（先读这段再动手）
@@ -56,7 +62,17 @@ teardown:
   - api: resetToOp
 ```
 
-支持的 `api`：`resetToOp` `setMode` `setOverride` `moveToPoint` `chargeInSt` `injectOtherJob` `ensureNoContainer`
+支持的 `api`：`resetToOp` `setMode` `setOverride` `moveToPoint` `chargeInSt` `injectOtherJob` `ensureNoContainer` `wait` `waitChargingReady`
+
+**等状态收敛一律用声明式 `wait`，禁止在外层写 shell 循环轮询**（实测踩过：`for i in seq 1 15; do sleep 10; run_case.mjs --dry-run; done` 白耗 419 秒 = 全单 14%）：
+
+```yaml
+      - { api: wait, until: "opMode=SYSTEM_MODE_ST", timeoutSec: 30 }
+      - { api: wait, until: "override=true", timeoutSec: 15 }
+      - { api: waitChargingReady }     # ST + override 开 + 无 DISPATCH 单
+```
+
+内核已内置轮询（`api.waitFor`），`setMode`/`setOverride` 本身就会等状态生效——**不要再套一层 sleep**。
 支持的 `op`：`openCard` `assertMenuItem` `assertTooltip` `clickMenuItem` `assertModal` `assertNoModal` `confirmChargingStation` `shot` `gotoUserActivity` `filterActivity` `assertTableRow`
 支持的 `verify`：`jobOrders` `solaceMessages` `userActivity` `getVehicle`
 
@@ -102,6 +118,18 @@ python3 scripts/make_guide.py --dir $D
 给用户的东西：判据结果一句话（哪个仓、哪个镜像含本单提交）；验收点表（页面 · 做什么 · 该看到什么）；报文清单（topic + 要点；没有就写「不需要发报文」）；两行说明——(a) 点头后开右侧内置浏览器，全程不再停，停在云控登录页时要用户登录一次（验证码 / MFA 用户自己过）；(b) 需要换账号的验收点（角色权限类）标「需换账号」，本次不自动验。
 验收点从 `facts.md` 的单子正文拆；对称面要单独成条（防只做了单向）；拆不出、拿不准的问，不替用户定义需求。**每条验收点必须带 `howto`（编号步骤：在哪发 / 完整命令原文 / 去哪验证）**——导览是给手动验收的人照抄的，「去哪发、topic 是什么、发完去哪看」要写死在点里，不能指望读者猜（云控入口见 `reference.md`：Debug → Solace Message Log 可筛选 + 重放换车号）。需要整章入口说明的写 `<ui-accept>/manual.html`，make_guide 自动注入导览开头。点头后不再停，判不了的在验收单里标「待复核」。证据支持文本文件（notes/*.txt 日志留档），导览按代码块渲染。
 
+### 开跑后禁问（判定表）
+
+| 跑到一半遇到 | 怎么做 | **不要** |
+|---|---|---|
+| 目标车被别人的残留单/任务占着、routing 卡死、不可用 | **自动换一台合规车**继续跑，报告里记「原定 X 不可用（原因），改用 Y」 | 停下来问用户要不要清理 |
+| 自动选车选不到合规车 | 报错退出，一次说清每台车排除原因 + 建议（等几分钟 / 手工指定） | 反复重试或降级去抢别人的车 |
+| 某个验收点断言失败 | 记为 fail + 失败截图，**继续跑后面的点** | 中断整轮去问 |
+| 验收点口径本身有歧义（工单两处矛盾） | 该点记 observed（只记录事实），报告里点名矛盾处 | 停下来等产品拍板 |
+| 云控/登录态过期 | 重新登录一次；仍失败则报错退出 | 问用户 |
+
+**判定原则**：能自己决定的（选车、重试、换车、标记）一律自己决定；只有「信息只有用户知道」才问，且必须在**开跑前**问完。
+
 ## 判定与证据
 
 - 每条「过」背后必须有 `shots/` 里存在且非空的截图（`accept_report.py` 拦）。
@@ -128,6 +156,8 @@ python3 scripts/make_guide.py --dir $D
 | **A**：`locator.click: Timeout 30000ms` | 上一点残留的弹窗遮挡。执行器已自动 `dismissOverlays`；手工改用例时记得每点自己清浮层 |
 | **A**：掉回登录页 / `vehicle-tree` 超时 | 登录态必须走 `launchPersistentContext`；`goto` 后要等"落定态"（可能是 `/login` 也可能是地图），不能只等 `vehicle-tree` |
 | **A**：`没有合规可用车（保守降级）` | 正常保护，不是 bug。看它列出的每台车排除原因；等几分钟或 `--vehicle` 手工指定（需自己确认位姿非 0,0） |
+| **A**：`跳过 IGVxxxx：有活跃告警 / 车端有在跑指令` | **正常**，自动换车机制在工作，不会中断问你。连续 3 台都不行才报错 |
+| **A**：日志里大量 `DISPATCH` 单但 `jobInfo=None` | 测试环境的**僵尸单**，不影响选车（健康判据看 `jobInfo` 不看 DB 状态） |
 | **A**：`造 TestSite 指令失败` | TestSite 只能在 ST 模式起，且首点距车 <5m、朝向差 <30°。执行器已按实时位置+朝向四方向重试 |
 | **A**：充电返回 110103 | 车上有箱，不能充电。`ensureNoContainer` 先查，或换车 |
 | **A**：`injectOtherJob` 造不出非 OV 指令 | 真机形态下 TestSite 需要车停稳在位；仿真车上不稳定。可改用 Solace 注入 asgn 报文（M3） |

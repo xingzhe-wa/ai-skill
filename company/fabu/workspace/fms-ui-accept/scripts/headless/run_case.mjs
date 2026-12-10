@@ -7,7 +7,7 @@ import * as yaml from 'js-yaml';
 import * as api from './api.mjs';
 import { launch, ensureConsole, openVehicleCard, closeCard, menuItem, tooltipOf,
          clickMenuItem, visibleModals, toasts, confirmChargingStation } from './lib.mjs';
-import { pickVehicle } from './pick_vehicle.mjs';
+import { pickVehicle, vehicleDebug } from './pick_vehicle.mjs';
 
 const argv = process.argv.slice(2);
 const casePath = argv.find(a => !a.startsWith('--'));
@@ -48,6 +48,29 @@ async function runApi(token, act, ctx) {
       await api.setOverride(token, v, act.on);
       await api.waitFor(async () => (await api.getVehicle(token, v))?.override === act.on, { desc: 'override=' + act.on });
       return 'override=' + act.on;
+    case 'wait': {
+      // 声明式等待：{ api: wait, until: "opMode=SYSTEM_MODE_ST", timeoutSec: 30 }
+      // 把"等状态收敛"收进内核，禁止在 shell 里写 for+sleep 轮询
+      const [field, expectVal] = String(act.until || '').split('=').map(s => s.trim());
+      if (!field) throw new Error("wait 需要 until: \"field=value\"");
+      const timeoutMs = (act.timeoutSec || 30) * 1000;
+      await api.waitFor(async () => {
+        const veh = await api.getVehicle(token, v);
+        const actual = veh?.[field];
+        return expectVal === undefined ? !!actual : String(actual) === expectVal;
+      }, { desc: 'wait ' + act.until, timeoutMs });
+      return '已满足 ' + act.until;
+    }
+    case 'waitChargingReady': {
+      // 等车进入"可发充电"状态：ST + override 开 + 无 DISPATCH 单
+      await api.waitFor(async () => {
+        const veh = await api.getVehicle(token, v);
+        if (veh?.opMode !== 'SYSTEM_MODE_ST' || veh?.override !== true) return false;
+        const jobs = await api.jobOrders(token, v, 10);
+        return !jobs.some(j => j.fmsJobStatus === 'DISPATCH');
+      }, { desc: '等待可充电状态', timeoutMs: 30000 });
+      return '可充电';
+    }
     case 'moveToPoint': {
       const veh = await api.getVehicle(token, v);
       // 用车当前坐标附近打点，保证 routing 可行
@@ -359,23 +382,92 @@ const needEmptyContainer = allApiActs.some(a => a.api === 'chargeInSt');
 
 let vehicle = FORCE_VEHICLE;
 let pickInfo = null;
+const MAX_VEHICLE_RETRY = 3;      // 换车重试上限（绕开不可用的车，不回头问用户）
+const triedVehicles = [];
+
+async function chooseVehicle({ needPosition, needEmptyContainer, exclude }) {
+  const r = await pickVehicle(token, { needPosition, needEmptyContainer, excludeVehicles: exclude });
+  return r;
+}
+
+/** 车是否"健康可跑"
+ *
+ * 判定用**车端实际指令缓存**（jobInfo），不是 DB 里的 fmsJobStatus。
+ * 实测教训（2026-12-09）：测试环境 DB 里有大量僵尸 DISPATCH 单（jobInfo=None，
+ * 车早就没指令了，单子还挂着）——按 DB 判会把所有车都误杀，导致"无车可用"。
+ * 真正决定能不能改车状态的是：车端有没有在跑指令 + 有没有活跃告警。
+ */
+async function vehicleHealthy(name, { needPosition = false } = {}) {
+  const dbg = await vehicleDebug(token, name);
+  if (!dbg) return { ok: false, why: '取不到车辆状态' };
+  if ((dbg.activeAlarms || []).length > 0) {
+    return { ok: false, why: '有活跃告警 ' + dbg.activeAlarms.map(a => a.alarmCode).join(',') };
+  }
+  // 车端缓存里有指令 = 车真的在干活（可能是别人的），跳过
+  if (dbg.jobInfo) {
+    const jt = dbg.jobInfo.job_type || dbg.jobInfo.jobType || '?';
+    return { ok: false, why: '车端有在跑指令 job_type=' + jt };
+  }
+  if (needPosition && !dbg.hasPosition) {
+    return { ok: false, why: '无有效位姿(0,0)' };
+  }
+  return { ok: true };
+}
+
 if (!vehicle || vehicle === 'auto') {
-  const r = await pickVehicle(token, { needPosition, needEmptyContainer });
-  vehicle = r.picked.name;
-  pickInfo = r;
-  log('自动选车 → ' + vehicle + '（' + r.picked.vehicle.version + '，score=' + r.picked.score
-    + (needPosition ? '，需位姿' : '') + '）');
-  if (r.picked.activeAlarms) log('  注意：该车有 ' + r.picked.activeAlarms + ' 个活跃告警');
+  let lastErr = null;
+  for (let attempt = 1; attempt <= MAX_VEHICLE_RETRY; attempt++) {
+    const r = await chooseVehicle({ needPosition, needEmptyContainer, exclude: triedVehicles });
+    const cand = r.picked.name;
+    const h = await vehicleHealthy(cand, { needPosition });
+    if (!h.ok) {
+      triedVehicles.push(cand);
+      log('跳过 ' + cand + '：' + h.why + '（自动换车，不问用户）');
+      lastErr = h.why;
+      continue;
+    }
+    vehicle = cand;
+    pickInfo = r;
+    log('自动选车 → ' + vehicle + '（' + r.picked.vehicle.version + '，score=' + r.picked.score
+      + (needPosition ? '，需位姿' : '') + '）');
+    break;
+  }
+  if (!vehicle) {
+    throw new Error('连续 ' + MAX_VEHICLE_RETRY + ' 台候选车都不可用（' + lastErr + '）；'
+      + '请稍后重试或手工 --vehicle 指定。已尝试: ' + triedVehicles.join(', '));
+  }
 } else {
   log('指定车 ' + vehicle + (needPosition ? '（需位姿）' : ''));
+  const h = await vehicleHealthy(vehicle, { needPosition });
+  if (!h.ok) {
+    log('⚠ 指定车 ' + vehicle + ' 不健康：' + h.why);
+    log('  → 按"不回头问"原则，自动换车绕开');
+    triedVehicles.push(vehicle);
+    let found = null;
+    for (let attempt = 1; attempt <= MAX_VEHICLE_RETRY && !found; attempt++) {
+      const r = await chooseVehicle({ needPosition, needEmptyContainer, exclude: triedVehicles });
+      const h2 = await vehicleHealthy(r.picked.name, { needPosition });
+      if (h2.ok) { found = r; } else { triedVehicles.push(r.picked.name); }
+    }
+    if (!found) throw new Error('指定车 ' + vehicle + ' 不可用，且找不到替代车。已尝试: ' + triedVehicles.join(', '));
+    vehicle = found.picked.name;
+    pickInfo = found;
+    log('改用 ' + vehicle + ' 继续');
+  }
   if (needPosition) {
-    const { vehicleDebug } = await import('./pick_vehicle.mjs');
     const dbg = await vehicleDebug(token, vehicle);
-    if (!dbg?.hasPosition) throw new Error('指定车 ' + vehicle + ' 无有效位姿，不能造位置相关任务');
+    if (!dbg?.hasPosition) {
+      log('⚠ ' + vehicle + ' 无有效位姿，改选有位置的替代车');
+      triedVehicles.push(vehicle);
+      const r = await chooseVehicle({ needPosition: true, needEmptyContainer, exclude: triedVehicles });
+      vehicle = r.picked.name;
+      pickInfo = r;
+      log('改用 ' + vehicle);
+    }
   }
 }
 
-const ctx = { vehicle, issue: spec.issue, spec, shots: [], cleanup: [], card: null };
+const ctx = { vehicle, issue: spec.issue, spec, shots: [], cleanup: [], card: null, triedVehicles };
 const { ctx: bctx, page } = await launch({ headless: !HEADED });
 const { loggedIn } = await ensureConsole(page);
 log('云控就绪' + (loggedIn ? '（本次登录）' : '（复用登录态）'));

@@ -17,7 +17,53 @@
 - 内容要点：headless 执行内核（独立 Chrome，不抢键盘焦点）+ YAML 用例 + 自动选车 + DOM 断言 + 后端取证；实测 7 个验收点约 2 分钟，v1 内置浏览器路径保留为备用。
 - 同时把文档里写死的 `~/.dsh/skills/...` 路径改为相对写法，保证迁移到新工作站后仍成立。
 
+## 2026-12-09 · fms-ui-accept 提速改造（开跑后禁问 + 自动换车）
+
+起因：新会话（63f7b48d）用新版 skill 跑验收仍耗 51 分钟。逐条核对 1548 条会话事件后定位：
+
+- **37%（1137 秒）是停下来等用户回答提问**（一次 87s，一次 1050s），headless 内核本身只跑了 0.1 秒（全在 `--dry-run`）。
+- 14%（419 秒）是外层 `for + sleep` 循环轮询（内核已内置 `waitFor`，外层重复等待）。
+
+三项改造：
+1. **开跑后禁问**：跑到一半遇车被占/卡死/不可用 → **自动换车**继续，不回头问；只有全部合规车都不可用才报错退出。
+2. **声明式等待**：新增 `wait` / `waitChargingReady` 动作，把"等状态收敛"收进内核；文档明令禁止外层 shell 轮询。
+3. **健康判据修正**：改用**车端指令缓存 `jobInfo`** 而非 DB `fmsJobStatus`（测试环境有大量僵尸 DISPATCH 单，按 DB 判会把所有车误杀）。
+
+验证：指定有告警的 IGV7001 → 2 秒内自动换到 IGV3013 并跑通；全量连跑 2 次均 110–119 秒、结果一致（6 过 / 1 仅记录 / 0 没过）。
+
 ## 2026-12-09 · jumpserver-cli 纳入个人通用权威源
 
 - 新增个人通用 Skill `jumpserver-cli`（原位 `~/.agents/skills/jumpserver-cli/`，同步备份至 `company/fabu/personal/jumpserver-cli/`），替代慢速浏览器 Web Terminal 与临时 `jumpserver-koko`。
 - 覆盖能力：对接 `psa-mcp-archive` `/mcp/jumpserver-ro`（支持 `koko_menu`、`direct_ssh`、`jump_ssh` 三种网关模式与长连接会话池复用，兼容 `/mcp/koko-ro`）、无 Hub 时 PTY 控制端回退要点与 `dev2:/psa` 现场归档速查，严格零明文凭据。
+
+## 2026-12-10 · psa-env-log-triage 纳入工作区权威源
+
+起因：诊断 fms 测试环境回放查不到车时，误把 `psa-sit-logs`（psa10 客户现场 Loki）用于公司内网环境；即使调用不报错，跨环境取得的结论也不可信。
+
+- 新增工作区 Skill `psa-env-log-triage`（原位 `~/.agents/skills/psa-env-log-triage/`，备份至 `workspace/psa-env-log-triage/`），定位为**日志取证前的环境与工具选择闸门**：
+  - 环境地图：四套公司环境（`fms`/`fms-test`/`fms-test1`/`fms-test2`）的域名 ↔ namespace ↔ ClickHouse 对照，权威源指向 `fabu-deploy/fms-k8s/global-fms*.yaml`
+  - 工具选择硬规则：`loki_*` 只用于公司内网（`192.168.3.98:3100`）、`sit_log_*` 只用于 psa10 现场；选错则结论作废，并记录「工具报错里的白名单提示就是边界信号」
+  - 证据链倒推：5 条强制动作，明确「重启/回滚只能证伪不能证明」「时间吻合是巧合不是证据」
+  - 反向前置：排查顺序从数据源倒推（先看 source 有无数据 → 再查写入侧），并区分「pod Running」与「应用真正启动」
+- 同步修正：把 `~/.dsh/skills/{frontend-design,adapting-vpn-subscription}` 两处实体目录转为软链指向权威源，消除「部分软链部分实体」的漂移隐患。
+- `impeccable` 暂未转换：权威源副本与 `.claude`/`.cursor` 现有副本内容差异较大（权威源内含嵌套 `agents/`、`impeccable/` 子目录），需人工确认哪份为准后再收口。
+
+## 2026-12-10 · 目录规范化 + 第三方分流 + 全 Agent 同步 SOP
+
+起因：上一轮发现备份存在三处缺口——`personal/` 只备份了 13/16 个实体；第三方 Skill（superpowers 等）混在权威源里无来源记录；「同步 agent」这件事只靠口头约定，没有可执行的 SOP。
+
+三件事：
+
+1. **补全备份**：`personal/` 由 13 个补齐到 16 个（新增 `frontend-design`、`impeccable`、`psa-env-log-triage` 后，`psa-env-log-triage` 因属 PSA 工作区层移入 `workspace/`），最终 `personal/` 16 + `workspace/` 7 = 23 个。
+2. **第三方分流**：新增 `EXTERNAL.md`，把 `superpowers`（obra/superpowers v6.3.0，14 个）、`impeccable`（v4.13.2）、`frontend-design`、`grill-me`、`firecrawl` 的来源、版本、安装命令登记在案，**本体不入仓**。判定标准：有 `license:` 字段 / `metadata.version` / 独立上游 remote / README 带官方安装说明。
+3. **新增 SOP Skill `sync-all-agent-skills`**：把「写权威源 → 跑 sync-skills.py 铺软链 → 备份 ai-skill 并记 CHANGELOG」三步法固化成 Skill，含 Agent 目标清单、硬规则与自检清单。同步在全局 `~/.claude/CLAUDE.md` 留摘要指针。
+
+同步修正的其他问题：
+
+- **`impeccable` 目录结构错位**：权威源那份多套了一层 `impeccable/impeccable/`（132 个文件），真正的 63 个文件在嵌套层里；与 `.claude`/`.cursor` 的副本内容完全一致。已用顶层结构正确的版本替换权威源，全部 Agent 改为软链。
+- **实体副本清零**：`~/.dsh/skills` 的 `frontend-design`、`adapting-vpn-subscription`，`~/.cursor/skills/impeccable` 均转为软链。现 8 个 Agent 目录实体副本数为 0（`.claude/skills/synced`、`.codex/skills/.system` 为工具缓存/官方内置，不属权威源）。
+- **README 重写**：收录清单更新为 23 个，新增「同步规则三步法」与「第三方不入仓」说明，还原命令补上 EXTERNAL.md 步骤。
+
+### 补充：第三方 Skill 全部移出备份
+
+上一段写下后复核发现，`impeccable`（2.3MB，含 `live-browser.js`、`font-index.json` 两个 >500KB 文件）、`frontend-design`（`license:` 字段）、`grill-me`（README 带官方安装说明）、`firecrawl`（Firecrawl 官方 CLI 配套）四个虽已登记 EXTERNAL.md，但仍被复制进了 `personal/`。按「第三方不入仓」的规则一并移出，最终 `personal/` 收敛为 12 个纯自建 Skill，`workspace/` 7 个，共 19 个。

@@ -14,25 +14,18 @@
 
 ---
 
-## 一键安装（第三方全量）
+## 一键安装（第三方外部源自动化）
+
+`superpowers` 与 `mattpocock/skills` 已纳入仓根 [`manifest.json`](../../manifest.json)，**无需手工 `git clone`**——在新机器上直接运行仓根统一自举命令即可自动拉取、校验并铺软链：
 
 ```bash
-# ① superpowers（14 个 Skill，最大的一项）
-git clone https://github.com/obra/superpowers.git ~/.agents/superpowers
-
-# ② mattpocock/skills（白名单 10 个精选 Skill：7 核心阶段 + 3 底层支撑）
-git clone https://github.com/mattpocock/skills.git ~/.agents/mattpocock-skills
-
-# ③ 其余为单文件 Skill，从原发布渠道取 SKILL.md 后放入权威源
-#    （见下方逐项说明；若已在本机，重装时可从旧机 rsync）
+# 换机 / 换公司（自动以 HTTPS 浅克隆 superpowers + mattpocock 白名单 10 项并铺链）
+python3 scripts/ai_skill.py bootstrap
+# 日常显式拉取上游最新提交（带 Fail-Closed 白名单校验）
+python3 scripts/ai_skill.py update
 ```
 
-装完后**必须**跑一遍同步，让所有 Agent 拿到软链：
-
-```bash
-python3 ~/.agents/sync-skills.py --audit   # 体检
-python3 ~/.agents/sync-skills.py           # 铺软链
-```
+仅需手工补齐下方第二节中的非 Git 单文件第三方 Skill（`impeccable`、`frontend-design`、`firecrawl` 等）。
 
 ---
 

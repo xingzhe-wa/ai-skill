@@ -2,7 +2,9 @@
 
 本目录基于上游 [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)（`v0.15.51`，MIT）精选改造而来，面向本机 6 个 Agent（**Claude Code / Codex / Cursor / zcode / dsh / Antigravity**）提供**单一权威源 + 软链接分发**的工程化迭代工作流。
 
-核心目标不是把上游 60 个零散 Skill 整包平铺撑爆上下文，而是收敛为 **1 个极薄个人总控路由器（`wuan-mode v2`）+ 16 个高价值独立 Skill**（共 17 个软链入口，全部配置 `disable-model-invocation: true` 不占日常自动触发目录），融合 **pstack 工程棘轮 × mattpocock 分阶段纪律**（`01 需求澄清 → 02 规格拆解 → 03 实现验收 → 04 协作降噪 → 05 治理复盘`），实现轻量 1 跳直达、复杂任务按需单跳加载。
+核心目标不是把上游 60 个零散 Skill 整包平铺撑爆上下文，而是收敛为 **1 个极薄个人总控路由器（`wuan-mode v2`）+ 1 个纯只读选技与上下文导航助手（`ask-wuan`）+ 16 个高价值独立 Skill**（共 18 个软链入口，全部配置 `disable-model-invocation: true` 不占日常自动触发目录），融合 **pstack 工程棘轮 × mattpocock 分阶段纪律**（`01 需求澄清 → 02 规格拆解 → 03 实现验收 → 04 协作降噪 → 05 治理复盘`），实现轻量 1 跳直达、复杂任务按需单跳加载。
+
+> **推荐优先使用仓根统一引擎** `python3 scripts/ai_skill.py bootstrap`（依据 `manifest.json` 一次拉齐本套件 + 跨公司个人技能 + `mattpocock/skills` 白名单 + `superpowers`）；仅需单独安装 `pstack` 18 项时可继续使用本目录 `pstack/scripts/install_pstack.py`。
 
 ## 目录结构
 
@@ -12,14 +14,15 @@ pstack/
 ├── README.md                                # 本说明（含换机/新企业一键初始化指南与 Agent 引导词）
 ├── CHANGELOG.md                             # 迭代记录
 ├── scripts/
-│   └── install_pstack.py                    # 零依赖跨机/跨企业一键同步脚本（自动探测全本机 Agent）
-└── skills/                                  # 17 个顶层 Skill（经脚本软链分发至各 Agent，均设 disable-model-invocation: true）
+│   └── install_pstack.py                    # 零依赖独立同步脚本（仅同步 pstack 18 项；全量推荐根级 scripts/ai_skill.py）
+└── skills/                                  # 18 个顶层 Skill（经脚本软链分发至各 Agent，均设 disable-model-invocation: true）
     ├── wuan-mode/                           # 个人薄总控路由器（v2：4 条红线 + 3 档分流 + 5 铁律 + 5 阶段单跳路由）
     │   ├── SKILL.md
     │   ├── worker.md                        # 子代理执行契约（去自动提交/去越权）
     │   ├── references/
     │   │   └── multi-agent-adapter.md       # 6-Agent（含独立 DSH 列）按需工具/子代理/模型/路径适配表
     │   └── playbooks/                       # 仅保留 4 个无原子技能替代的特种剧本（prototype/visual-parity/runtime-forensics/eval）
+    ├── ask-wuan/                            # 纯只读选技与阶段边界上下文导航顾问（适配自 mattpocock/ask-matt × poteto-help，含 PHASE-BOUNDARIES.md）
     ├── bro/                                 # 沟通降噪：把上一条回复去黑话转大白话
     ├── in-your-own-words/                   # 先对齐目标：大白话复述目标与真问题，模糊即反追问
     ├── reframe/                             # 敢提狠要求：词穷学专业术语 + 邻域类比边界 + 重写高密度需求

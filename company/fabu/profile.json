@@ -1,0 +1,42 @@
+{
+  "name": "fabu",
+  "description": "飞步（fabu.ai）工作站专属可选覆盖层：叠加飞步强绑定个人技能、公司工作区权威源与独立 .claude 目录隔离规则。",
+  "local_sources": [
+    {
+      "id": "fabu-personal",
+      "label": "飞步强绑定个人自建 Skill",
+      "path": "company/fabu/personal",
+      "priority": 45,
+      "optional": true
+    },
+    {
+      "id": "fabu-workspace",
+      "label": "公司工作区权威源",
+      "path": "/Users/wa/fabu/code/.agents/skills",
+      "env": "WORKSPACE_SKILLS_DIR",
+      "priority": 60,
+      "optional": true,
+      "skip_symlinks": true
+    }
+  ],
+  "extra_targets": [
+    {
+      "label": "code-.claude",
+      "path": "/Users/wa/fabu/code/.claude/skills",
+      "source_ids": [
+        "fabu-workspace"
+      ],
+      "only_if_exists": true
+    }
+  ],
+  "observed_extra_roots": [
+    {
+      "label": "code-.claude",
+      "path": "/Users/wa/fabu/code/.claude/skills"
+    },
+    {
+      "label": "ws-.claude",
+      "path": "/Users/wa/fabu/workspace/.claude/skills"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "cache_dir": "~/.agents/upstreams",
+  "lock_file": "~/.agents/.upstreams-lock.json",
+  "stale_warning_days": 14,
+  "local_sources": [
+    {
+      "id": "pstack",
+      "label": "pstack 薄总控与工程棘轮套件",
+      "path": "pstack/skills",
+      "env": "PSTACK_SKILLS_DIR",
+      "priority": 30,
+      "pointer": "~/.agents/pstack/skills"
+    },
+    {
+      "id": "personal-portable",
+      "label": "跨公司个人通用自建 Skill",
+      "path": "personal/skills",
+      "env": "PERSONAL_PORTABLE_SKILLS_DIR",
+      "priority": 52,
+      "optional": true
+    },
+    {
+      "id": "home-personal",
+      "label": "本机 ~/.agents/skills 实体 Skill",
+      "path": "~/.agents/skills",
+      "env": "PERSONAL_SKILLS_DIR",
+      "priority": 50,
+      "optional": true,
+      "skip_symlinks": true
+    }
+  ],
+  "upstreams": [
+    {
+      "id": "mattpocock-skills",
+      "label": "mattpocock/skills 精选白名单",
+      "role": "runtime",
+      "url": "https://github.com/mattpocock/skills.git",
+      "branch": "main",
+      "clone_mode": "shallow",
+      "skills_subdir": "skills",
+      "env": "MATTPOCOCK_SKILLS_DIR",
+      "legacy_path": "~/.agents/mattpocock-skills",
+      "priority": 20,
+      "allowlist": [
+        "productivity/grilling",
+        "engineering/to-spec",
+        "engineering/to-tickets",
+        "engineering/tdd",
+        "productivity/handoff",
+        "engineering/improve-codebase-architecture",
+        "engineering/retro",
+        "engineering/codebase-design",
+        "engineering/domain-modeling",
+        "productivity/writing-for-agents"
+      ]
+    },
+    {
+      "id": "superpowers",
+      "label": "obra/superpowers 外部工作流套件",
+      "role": "runtime",
+      "url": "https://github.com/obra/superpowers.git",
+      "branch": "main",
+      "clone_mode": "shallow",
+      "skills_subdir": "skills",
+      "env": "SUPERPOWERS_SKILLS_DIR",
+      "legacy_path": "~/.agents/superpowers",
+      "priority": 10
+    },
+    {
+      "id": "cursor-pstack",
+      "label": "cursor/plugins (pstack 上游巡检参考)",
+      "role": "reference",
+      "url": "https://github.com/cursor/plugins.git",
+      "branch": "main",
+      "clone_mode": "sparse",
+      "sparse_paths": [
+        "pstack"
+      ],
+      "skills_subdir": "pstack/skills",
+      "env": "CURSOR_PSTACK_REF_DIR"
+    }
+  ]
+}

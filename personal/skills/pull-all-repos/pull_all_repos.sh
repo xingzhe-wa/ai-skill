@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # 递归查找目录下所有 git 仓库并基于当前分支 pull
 # 用法: pull_all_repos.sh [根目录] [搜索深度]
-#   根目录   默认 /Users/wa/fabu/code
+#   根目录   默认取环境变量 PULL_ALL_REPOS_DIR，未设置时默认当前目录 "."
 #   搜索深度 默认 4
+#   忽略列表 可通过环境变量 PULL_ALL_REPOS_IGNORE="repoA,repoB" 逗号指定
 
 set -u
 
-ROOT="${1:-/Users/wa/fabu/code}"
+ROOT="${1:-${PULL_ALL_REPOS_DIR:-.}}"
 DEPTH="${2:-4}"
 
-# 需要忽略的仓库名（本地私有仓库等）
-IGNORE_LIST=(
-  "cad_geojson_export"
-)
+# 需要忽略的仓库名（本地私有仓库等，支持 PULL_ALL_REPOS_IGNORE="a,b" 注入）
+IGNORE_LIST=()
+if [[ -n "${PULL_ALL_REPOS_IGNORE:-}" ]]; then
+  IFS=',' read -r -a IGNORE_LIST <<< "$PULL_ALL_REPOS_IGNORE"
+fi
 
 is_ignored() {
   local name="$1"

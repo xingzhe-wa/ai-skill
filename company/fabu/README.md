@@ -1,40 +1,38 @@
-# company/fabu — 飞步工作站自定义 Skill 权威源备份
+# company/fabu — 飞步工作站可选 Profile 覆盖层
 
-本目录备份本机**自建** Skill 的双层权威源与全 Agent 一键同步工具，用于工作站迁移与灾备恢复。
+本目录作为 `ai-skill` 仓根统一自举引擎（[scripts/ai_skill.py](../../scripts/ai_skill.py) + [manifest.json](../../manifest.json)）的**飞步（fabu.ai）专属可选 Profile 覆盖层**，只存放与飞步公司强绑定的 Skill 与工作区备份。
 
-> 第三方 Skill（superpowers / impeccable 等）**不入本仓**，仅登记在 [`EXTERNAL.md`](EXTERNAL.md)，含来源与安装命令。
+> - **跨公司个人通用自建 Skill（7 个）** 已迁至仓根 [`personal/skills/`](../../personal/skills/)，换公司只需 `git clone ai-skill && python3 scripts/ai_skill.py bootstrap` 即可零耦合无缝带走；
+> - **外部上游 git 仓（`mattpocock/skills` 精选 10 项、`obra/superpowers`）** 已交由 `manifest.json` 自动拉取与更新，不再需要手工 clone；
+> - **其余手工安装单文件第三方 Skill（`impeccable` / `firecrawl` 等）** 仍登记在 [`EXTERNAL.md`](EXTERNAL.md)，不入本仓。
 
 ## 目录结构
 
 ```text
 company/fabu/
-├── README.md           # 本说明（结构、清单、还原与回灌）
-├── CHANGELOG.md        # 备份迭代记录
-├── EXTERNAL.md         # 第三方 Skill 登记（不入库，含安装方式）
-├── MIGRATION.md        # 工作站迁移清单（源：~/.agents/MIGRATION.md）
-├── sync-skills.py      # 全 Agent 软链同步与体检脚本（源：~/.agents/sync-skills.py）
-├── personal/           # 个人通用权威源（12 个，源：~/.agents/skills/）
-└── workspace/          # 公司/PSA 工作区权威源（7 个，源：/Users/wa/fabu/code/.agents/skills/）
+├── profile.json        # 飞步可选 Profile（声明公司源、独立 code-.claude 投递边界与只读观测目录）
+├── sync-skills.py      # 兼容薄壳（转发至 scripts/ai_skill.py --profile company/fabu/profile.json）
+├── README.md           # 本说明
+├── CHANGELOG.md        # 迭代记录
+├── EXTERNAL.md         # 外部第三方 Skill 登记
+├── MIGRATION.md        # 工作站迁移清单
+├── personal/           # 飞步强绑定个人自建 Skill（5 个）
+└── workspace/          # 公司/PSA 工作区权威源备份（7 个，源：/Users/wa/fabu/code/.agents/skills/）
 ```
 
-## 收录清单（共 19 个）
+## 收录清单（飞步专属共 12 个）
 
-### 1. `personal/`（12 个，原位 `~/.agents/skills/`）
+### 1. `personal/`（5 个飞步强绑定个人自建）
 
 | Skill | 说明 |
 |---|---|
 | `adapting-vpn-subscription` | 飞步内网 Clash/FlClash 订阅规则自动适配（`fake-ip-filter` / `nameserver-policy` / `fabu.ai DIRECT`） |
 | `baoxiao` | 滴滴出行行程报销单 PDF 自动填入「杭州飞步费用报销单」并输出 `.xlsx` |
-| `browser-ops` | 浏览器子代理操控提效规则（JumpServer、xterm、canvas、截图+DOM） |
 | `cad-stop-census` | TLL / 大士港 CAD 图纸（DWG）地面标识（STOP 等）提取、统计与版本对比 |
-| `jumpserver-cli` | 通用 JumpServer 命令行只读接入（KoKo `p` 菜单 / `direct_ssh` / `jump_ssh` 与 PTY 原生回退） |
-| `novel-starmap` | 故事/剧本结构可视化交互 HTML 星图生成 |
-| `orchestrating-work` | 多步任务编排、子代理派发与阶段自检规则 |
-| `pull-all-repos` | 递归批量 `git pull` 指定目录下全部仓库 |
-| `reporting-goal-progress` | 长任务/自治目标阶段进度汇报与追踪 |
-| `subagent-naming` | 并行子代理命名规范 |
-| `sync-all-agent-skills` | **全 Agent Skill 同步与备份 SOP**（权威源 → 软链 → ai-skill 备份三步法） |
-| `vibehub` | Vibe Coding 准确术语识别与对照说明 |
+| `jumpserver-cli` | 飞步 JumpServer 命令行只读接入（KoKo `p` 菜单 / `direct_ssh` / `jump_ssh` 与 `dev2:/psa` 归档） |
+| `sync-all-agent-skills` | 本机全 Agent Skill 同步与备份 SOP |
+
+> 原先在此目录中的 7 个跨公司个人通用 Skill（`browser-ops`、`novel-starmap`、`orchestrating-work`、`pull-all-repos`、`reporting-goal-progress`、`subagent-naming`、`vibehub`）已迁至根级 `personal/skills/`，由 `manifest.json` 默认跨公司同步。
 
 ### 2. `workspace/`（7 个，原位 `/Users/wa/fabu/code/.agents/skills/`）
 

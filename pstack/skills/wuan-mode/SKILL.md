@@ -46,4 +46,4 @@ disable-model-invocation: true
 
 **按需特种剧本**（仅命中对应场景时读取，日常任务不加载）：UI/技术分叉抛弃式选型 → [playbooks/prototype.md](./playbooks/prototype.md)｜跨端像素与一等入口等价 → [playbooks/visual-parity.md](./playbooks/visual-parity.md)｜活进程采样取证 → [playbooks/runtime-forensics.md](./playbooks/runtime-forensics.md)｜提示词防泄漏盲测 → [playbooks/eval.md](./playbooks/eval.md)。
 
-**其他同级精选**：`/figure-it-out`（无现成剧本的大任务自主闭环）· `/benchmark-checklist`（指标防坑 7 问）· `/maintain-verification-skill`（定期审计验收地图漂移）。
+**其他同级精选**：`/ask-wuan`（纯只读选技与阶段边界导航）· `/figure-it-out`（无现成剧本的大任务自主闭环）· `/benchmark-checklist`（指标防坑 7 问）· `/maintain-verification-skill`（定期审计验收地图漂移）。

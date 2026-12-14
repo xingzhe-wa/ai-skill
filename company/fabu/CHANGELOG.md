@@ -92,3 +92,9 @@
   - 本机建立 `~/.agents/mattpocock-skills -> /Users/wa/workfile/ai/skills` 软链指针，严格遵循「第三方不入自建仓」，在 `EXTERNAL.md` 登记来源与可复现安装命令；
   - 更新 `company/fabu/sync-skills.py` 并同步至 `~/.agents/sync-skills.py`（字节一致），升级为五层源（优先级 `workspace > personal > pstack > mattpocock > superpowers`），按白名单精准同步 10 个技能（7 核心：`grilling`/`to-spec`/`to-tickets`/`tdd`/`handoff`/`improve-codebase-architecture`/`retro` + 3 必需支撑：`codebase-design`/`domain-modeling`/`writing-for-agents`），不铺全仓 40 项、不动独立 `.claude` 实体；
 - **配套更新 `pstack` v2.0.0**：`wuan-mode` 精简为 7 文件薄总控路由器（新增 `/bro`，全部 17 个 `pstack` 顶层技能启用 `disable-model-invocation: true`，彻底清零私有耦合并独立拆列 DSH 原语映射），全量铺链至本机 8 个全局 Agent 目录与 `~/.agents/skills`，双体检（`sync-skills.py --audit` & `install_pstack.py --audit`）全绿。
+
+## 2026-12-14 · 单仓无缝自举架构升级（manifest + ai_skill.py + ask-wuan + 跨公司分层）
+
+- **仓根统一自举/更新/同步引擎**：新增 `manifest.json` + `scripts/ai_skill.py`（纯 stdlib，附 5 场景隔离沙箱回归单测 `scripts/tests/test_ai_skill.py`），自动以 HTTPS 浅克隆并更新 `mattpocock/skills`（白名单 10 项）与 `obra/superpowers`，内置 Fail-Closed 白名单门禁、回滚提示与断网离线降级；
+- **飞步公司层解耦**：新增 `company/fabu/profile.json` 作为可选公司覆盖层；将 7 个跨公司个人通用自建 Skill（`browser-ops`、`novel-starmap`、`orchestrating-work`、`pull-all-repos`[已去公司路径]、`reporting-goal-progress`、`subagent-naming`、`vibehub`）迁出至根级 `personal/skills/` 并在本机 `~/.agents/skills/` 转为软链；`company/fabu/personal/` 收口为 5 个飞步强绑定 Skill；`company/fabu/sync-skills.py`（及 `~/.agents/sync-skills.py`）收口为转发至 `scripts/ai_skill.py --profile company/fabu/profile.json` 的兼容薄壳；
+- **新增选技与上下文导航助手 `ask-wuan`**：基于 `mattpocock/ask-matt` + `PHASE-BOUNDARIES.md` × `poteto-help` 适配落盘至 `pstack/skills/ask-wuan/`（`disable-model-invocation: true`，纯只读不越权），`pstack` 套件扩充至 18 项，全本机 8 个 Agent 同步体检全绿。

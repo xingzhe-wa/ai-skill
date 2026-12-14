@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ask Wuan"
+  short_description: "为 ai-skill 挑选最合适的技能、组合与阶段边界切换动作（纯只读）"
+policy:
+  allow_implicit_invocation: false

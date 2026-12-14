@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 (v2.1.0)
+
+- 新增纯只读选技与阶段边界导航助手 `pstack/skills/ask-wuan/`（适配自 `mattpocock/skills` 的 `ask-matt` + `PHASE-BOUNDARIES.md` × `poteto-help`），顶层 Skill 由 17 项扩充至 18 项：
+  - 与 `wuan-mode`（执行态总控）严格划界：`ask-wuan` 仅负责选技路由与阶段边界 5 选 1 上下文切换决策（`Continue` / `/clear` / `/handoff` / `Subagent` / `/compact`），绝不越权改码；
+  - 依托仓根 `manifest.json` + 本机实际已装目录核对防目录漂移，并配置 `disable-model-invocation: true` + `agents/openai.yaml`；
+- 仓根新增声明式清单 `manifest.json` 与统一自举/更新/同步/体检引擎 `scripts/ai_skill.py`（含 5 场景隔离沙箱单测 `scripts/tests/test_ai_skill.py`），支持换机/换公司单仓 1 条命令自动以 HTTPS 拉取 `mattpocock/skills`（白名单 10 项）与 `obra/superpowers` 并执行 Fail-Closed 校验。
+
 ## 2026-12-14 (v2.0.0)
 
 - 重构 `wuan-mode` 为 **v2 薄总控路由器**（融合 `pstack` 工程棘轮 × `mattpocock/skills` 5 阶段纪律），解决 v1 结构性偏重、DSH 原语映射过时、私有项目耦合与 `superpowers` 冲突问题：

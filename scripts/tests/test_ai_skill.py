@@ -8,11 +8,16 @@
   T3: 显式 update 自动追踪远端新提交并更新 lockfile SHA
   T4: Fail-Closed 保护（上游删改白名单路径时，拒绝覆盖既有软链并返回非零 + 输出回滚命令）
   T5: 断网降级 + 同名实体目录保护 + 公司 Profile 隔离（不带 --profile 零公司路径、带 --profile 精准隔离 code-.claude）
+  T6: 独占全局机 + 共享账号隔离机双回执写盘与无参 self-update 精准复现（共享全局 HOME 零污染）
+  T7: ai-skill 自身远端推进新提交（manifest 新增白名单项 + 引擎打印新版标记）→ self-update 自动 pull + os.execv 重入一次铺到位
+  T8: ai-skill 本地工作区有未提交改动（脏仓）→ self-update 跳过自身 pull 保留改动、继续更新外部源与软链
+  T9: 无回执 + 存在 <home>/users/ 共享账号特征目录 → self-update Fail-Closed 停机报错且零文件写入
 """
 from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -277,6 +282,178 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertFalse((code_claude / "wuan-mode").exists())
         self.assertFalse((code_claude / "baoxiao").exists())
         self.assertEqual((code_claude / "keep-existing" / "hosts.conf").read_text(encoding="utf-8"), "KEEP")
+
+    def _create_mock_ai_skill_repo(self) -> tuple[Path, Path, Path]:
+        """构造 bare 远端 + 作者开发仓 + 目标机克隆仓，用于真实测试 self-update / re-exec / 脏仓。"""
+        bare = self.tmp / "ai-skill-remote.git"
+        author = self.tmp / "ai-skill-author"
+        installed = self.tmp / "ai-skill-installed"
+        bare.mkdir()
+        author.mkdir()
+        _git(["init", "--bare", "-b", "main"], bare)
+        _git(["init", "-b", "main"], author)
+
+        # 复制真实 scripts/ai_skill.py + 最小 pstack 技能 + 指向 mock 外部远端的 manifest.json
+        (author / "scripts").mkdir()
+        shutil.copy2(ENGINE, author / "scripts" / "ai_skill.py")
+        (author / "pstack" / "skills" / "wuan-mode").mkdir(parents=True)
+        (author / "pstack" / "skills" / "wuan-mode" / "SKILL.md").write_text(
+            "---\nname: wuan-mode\ndescription: mock\ndisable-model-invocation: true\n---\n",
+            encoding="utf-8",
+        )
+        (author / "manifest.json").write_text(self.manifest.read_text(encoding="utf-8"), encoding="utf-8")
+        _git(["add", "."], author)
+        _git(["commit", "-m", "init mock ai-skill"], author)
+        _git(["remote", "add", "origin", str(bare)], author)
+        _git(["push", "-u", "origin", "main"], author)
+
+        _git(["clone", "--depth", "1", str(bare), str(installed)], self.tmp)
+        return bare, author, installed
+
+    def test_t6_receipt_discovery_shared_workspace_and_global_mode(self) -> None:
+        # 模拟共享账号 /tmp/.../shared-home，含 users/wuan/workspace
+        shared_home = self.tmp / "shared-home"
+        ws = shared_home / "users" / "wuan" / "workspace"
+        subproj = ws / "psa-pipeline"
+        subproj.mkdir(parents=True)
+        (shared_home / ".claude" / "skills").mkdir(parents=True)
+        (shared_home / ".claude" / "skills" / "colleague-skill").mkdir()
+
+        # 以工作区隔离模式 bootstrap（HOME=ws, --no-superpowers, --no-prune）
+        env_ws = {"PATH": os.environ.get("PATH", ""), "HOME": str(ws)}
+        r_boot = subprocess.run(
+            [
+                sys.executable,
+                str(ENGINE),
+                "bootstrap",
+                "--manifest",
+                str(self.manifest),
+                "--agents",
+                "claude,codex,cursor,agents-home",
+                "--create-missing",
+                "--no-superpowers",
+                "--no-prune",
+            ],
+            env=env_ws,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(r_boot.returncode, 0, r_boot.stdout + r_boot.stderr)
+        receipt_path = ws / ".agents" / ".ai-skill-install.json"
+        self.assertTrue(receipt_path.is_file())
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        self.assertEqual(receipt["mode"], "workspace-isolated")
+        self.assertTrue(receipt["no_superpowers"])
+        self.assertTrue(receipt["no_prune"])
+
+        # 在子项目目录中、系统 HOME 仍是共享账号 shared_home，跑无参 self-update（离线跳过自身 pull）
+        env_shared = {"PATH": os.environ.get("PATH", ""), "HOME": str(shared_home)}
+        r_su = subprocess.run(
+            [
+                sys.executable,
+                str(ENGINE),
+                "self-update",
+                "--manifest",
+                str(self.manifest),
+                "--cwd",
+                str(subproj),
+                "--offline",
+            ],
+            env=env_shared,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(r_su.returncode, 0, r_su.stdout + r_su.stderr)
+        self.assertIn("mode=workspace-isolated", r_su.stdout)
+        # 断言共享目录完全零污染（没把 wuan-mode 铺进 shared_home/.claude/skills）
+        self.assertFalse((shared_home / ".claude" / "skills" / "wuan-mode").exists())
+        self.assertTrue((ws / ".claude" / "skills" / "wuan-mode" / "SKILL.md").is_file())
+        self.assertFalse((ws / ".claude" / "skills" / "brainstorming").exists())
+
+    def test_t7_self_update_reexec_picks_up_new_manifest_and_code(self) -> None:
+        _, author, installed = self._create_mock_ai_skill_repo()
+        eng = installed / "scripts" / "ai_skill.py"
+        env = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.home)}
+
+        # 先 bootstrap 落回执
+        rb = subprocess.run([sys.executable, str(eng), "bootstrap"], env=env, capture_output=True, text=True)
+        self.assertEqual(rb.returncode, 0, rb.stdout + rb.stderr)
+        self.assertFalse((self.home / ".dsh" / "skills" / "noise-skill").exists())
+
+        # 远端 ai-skill 推送新提交：1) manifest 白名单新增 misc/noise-skill；2) ai_skill.py 增加新版本输出标记
+        m = json.loads((author / "manifest.json").read_text(encoding="utf-8"))
+        m["upstreams"][0]["allowlist"].append("misc/noise-skill")
+        (author / "manifest.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
+        old_code = (author / "scripts" / "ai_skill.py").read_text(encoding="utf-8")
+        new_code = old_code.replace(
+            'print(f"=== ai-skill self-update',
+            'print("REEXEC_NEW_ENGINE_V2_ACTIVE")\n    print(f"=== ai-skill self-update',
+            1,
+        )
+        (author / "scripts" / "ai_skill.py").write_text(new_code, encoding="utf-8")
+        _git(["add", "."], author)
+        _git(["commit", "-m", "v2 add noise-skill and reexec marker"], author)
+        _git(["push", "origin", "main"], author)
+
+        # 单次无参 self-update 必须拉新 + re-exec 新引擎 + 一次把 noise-skill 铺到位
+        rsu = subprocess.run(
+            [sys.executable, str(eng), "self-update", "--cwd", str(self.home)],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(rsu.returncode, 0, rsu.stdout + rsu.stderr)
+        self.assertIn("[RE-EXEC]", rsu.stdout)
+        self.assertIn("REEXEC_NEW_ENGINE_V2_ACTIVE", rsu.stdout)
+        self.assertTrue((self.home / ".dsh" / "skills" / "noise-skill" / "SKILL.md").is_file())
+
+    def test_t8_dirty_ai_skill_skips_self_pull_and_keeps_local_edits(self) -> None:
+        _, author, installed = self._create_mock_ai_skill_repo()
+        eng = installed / "scripts" / "ai_skill.py"
+        env = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.home)}
+        self.assertEqual(subprocess.run([sys.executable, str(eng), "bootstrap"], env=env, capture_output=True).returncode, 0)
+
+        # 在本地 installed 仓制造未提交改动，同时远端外部源 mattpocock 推送新版本
+        dirty_file = installed / "pstack" / "skills" / "wuan-mode" / "SKILL.md"
+        dirty_file.write_text("---\nname: wuan-mode\ndescription: local wip\n---\nLOCAL_WIP_KEEP\n", encoding="utf-8")
+        (self.mp_work / "skills" / "productivity" / "grilling" / "SKILL.md").write_text(
+            "---\nname: grilling\ndescription: v3\n---\nGRILLING_V3\n", encoding="utf-8"
+        )
+        _git(["add", "."], self.mp_work)
+        _git(["commit", "-m", "grilling v3"], self.mp_work)
+        _git(["push", "origin", "main"], self.mp_work)
+
+        rsu = subprocess.run(
+            [sys.executable, str(eng), "self-update", "--cwd", str(self.home)],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(rsu.returncode, 0, rsu.stdout + rsu.stderr)
+        self.assertIn("存在未提交改动", rsu.stdout)
+        # 本地未提交改动 100% 保留，且外部源已照常更新到 v3
+        self.assertIn("LOCAL_WIP_KEEP", dirty_file.read_text(encoding="utf-8"))
+        self.assertIn("GRILLING_V3", (self.home / ".dsh" / "skills" / "grilling" / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_t9_missing_receipt_on_shared_account_fails_closed(self) -> None:
+        shared_home = self.tmp / "shared-no-receipt"
+        (shared_home / "users" / "colleague").mkdir(parents=True)
+        outside = self.tmp / "random-tmp-dir"
+        outside.mkdir()
+
+        env = {"PATH": os.environ.get("PATH", ""), "HOME": str(shared_home)}
+        rsu = subprocess.run(
+            [sys.executable, str(ENGINE), "self-update", "--cwd", str(outside)],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(rsu.returncode, 0)
+        self.assertIn("FAIL-CLOSED", rsu.stderr)
+        self.assertIn("共享账号", rsu.stderr)
+        # 严禁往共享全局 HOME 写任何东西
+        self.assertFalse((shared_home / ".agents").exists())
+        self.assertFalse((shared_home / ".claude").exists())
 
 
 if __name__ == "__main__":

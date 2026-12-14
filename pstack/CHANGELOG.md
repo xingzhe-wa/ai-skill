@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 (v2.2.0)
+
+- 新增跨所有工作机（独占 Mac / 共享账号开发机 / 新公司新机）的**零参数自更新闭环**：
+  - `scripts/ai_skill.py` 的 `bootstrap` 自动落盘本机安装回执 `.ai-skill-install.json`（记录 `mode`/`repo_path`/`target_home`/`profile`/`agents`/`no_superpowers`/`no_prune`）；
+  - 新增 `self-update` 子命令：按「显式 `--receipt` → `$PWD` 向上查找 → `$HOME` 回落」确定性定位回执，支持脏仓跳过自身 `pull` 保留本地改动、`ai-skill` 自身更新后 `os.execv` 自动重入新版引擎、外部源 Fail-Closed 校验与共享账号无回执 Fail-Closed 熔断；
+  - 新增极轻显式技能 `pstack/skills/update-skills/`（`disable-model-invocation: true` + `agents/openai.yaml`，顶层 Skill 扩充至 19 项），并在 `ask-wuan` 路由表补齐入口；
+  - `scripts/tests/test_ai_skill.py` 补齐 T6–T9 隔离沙箱端到端测试（双回执隔离、真实 `os.execv` 重入、脏仓跳过、共享账号无回执熔断）。
+
 ## 2026-12-14 (v2.1.0)
 
 - 新增纯只读选技与阶段边界导航助手 `pstack/skills/ask-wuan/`（适配自 `mattpocock/skills` 的 `ask-matt` + `PHASE-BOUNDARIES.md` × `poteto-help`），顶层 Skill 由 17 项扩充至 18 项：

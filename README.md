@@ -12,7 +12,11 @@ cd ai-skill
 python3 scripts/ai_skill.py bootstrap
 python3 scripts/ai_skill.py audit
 
-# 日常一键拉取外部源最新提交（带白名单 Fail-Closed 校验与回滚提示）
+# 日常一键自更新（自动识别当前机器回执：拉新 ai-skill 自身 + 自动重入 + 更新外部源 + 刷新软链 + 体检）
+python3 scripts/ai_skill.py self-update
+# （或在任意 Agent 会话里直接调用 /update-skills）
+
+# 日常仅拉取外部源最新提交（带白名单 Fail-Closed 校验与回滚提示）
 python3 scripts/ai_skill.py update
 
 # 叠加指定公司 Profile（如当前飞步工作站）

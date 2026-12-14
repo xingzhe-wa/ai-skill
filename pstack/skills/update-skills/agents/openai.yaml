@@ -1,0 +1,5 @@
+interface:
+  display_name: "Update Skills"
+  short_description: "跨工作机一键自更新 ai-skill 与全部外部 Skill 源（自动识别本机回执）"
+policy:
+  allow_implicit_invocation: false

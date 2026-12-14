@@ -45,6 +45,7 @@ disable-model-invocation: true
    - 跨端界面迁移防漏入口 → `/wuan-mode` + [visual-parity.md](../wuan-mode/playbooks/visual-parity.md)
    - 汇报性能/延迟/准确率数字前 → `/benchmark-checklist`（防坑 7 问）
    - 校验已有项目验收地图是否漂移 → `/maintain-verification-skill`
+   - 在任意工作机上一键拉新 `ai-skill` 与全部外部 Skill 源 → `/update-skills`（按本机回执自动识别独占机或共享开发机隔离工作区）
    - 跨公司个人效率补充（若本机已装）→ `orchestrating-work`（多子代理编排门禁）、`subagent-naming`、`reporting-goal-progress`、`vibehub`、`browser-ops`、`pull-all-repos`、`novel-starmap`。
 
 ## 三、阶段边界 5 选 1 决策（上下文卫生）

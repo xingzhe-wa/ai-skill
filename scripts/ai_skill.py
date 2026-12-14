@@ -11,18 +11,20 @@
   - 实体保护红线：绝不删除或覆盖任何目标目录下的「实体目录」，仅管理软链接。
 
 常用命令：
-  python3 scripts/ai_skill.py bootstrap [--profile company/fabu/profile.json] [--offline] [--dry-run]
-  python3 scripts/ai_skill.py update    [--profile company/fabu/profile.json] [--dry-run]
-  python3 scripts/ai_skill.py sync      [--profile company/fabu/profile.json] [--dry-run]
-  python3 scripts/ai_skill.py audit     [--profile company/fabu/profile.json]
+  python3 scripts/ai_skill.py bootstrap   [--profile company/fabu/profile.json] [--offline] [--dry-run]
+  python3 scripts/ai_skill.py self-update [--receipt <path>] [--dry-run] [--offline]
+  python3 scripts/ai_skill.py update      [--profile company/fabu/profile.json] [--dry-run]
+  python3 scripts/ai_skill.py sync        [--profile company/fabu/profile.json] [--dry-run]
+  python3 scripts/ai_skill.py audit       [--profile company/fabu/profile.json]
   python3 scripts/ai_skill.py check-upstream
-  python3 scripts/ai_skill.py uninstall [--dry-run]
+  python3 scripts/ai_skill.py uninstall   [--dry-run]
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import pwd
 import re
 import stat
 import subprocess
@@ -35,6 +37,7 @@ from typing import Any
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
 DEFAULT_MANIFEST = REPO_ROOT / "manifest.json"
+RECEIPT_FILENAME = ".ai-skill-install.json"
 
 
 @dataclass(frozen=True)
@@ -205,6 +208,143 @@ def _is_git_repo(p: Path) -> bool:
 def _git_head_sha(repo_dir: Path) -> str | None:
     rc, out = _run_git(["rev-parse", "--short", "HEAD"], cwd=repo_dir, timeout=15)
     return out.splitlines()[0].strip() if rc == 0 and out else None
+
+
+def _git_is_dirty(repo_dir: Path) -> tuple[bool, list[str]]:
+    rc, out = _run_git(["status", "--porcelain"], cwd=repo_dir, timeout=15)
+    if rc != 0:
+        return True, [out]
+    lines = [ln for ln in out.splitlines() if ln.strip()]
+    return bool(lines), lines
+
+
+def _real_system_home() -> Path:
+    try:
+        return Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+    except (KeyError, OSError):
+        return Path.home().resolve()
+
+
+def _detect_shared_account(real_home: Path) -> bool:
+    if os.environ.get("AI_SKILL_SHARED_ACCOUNT") == "1":
+        return True
+    users_dir = real_home / "users"
+    return users_dir.is_dir()
+
+
+def _infer_install_mode(target_home: Path, explicit_mode: str | None = None) -> str:
+    if explicit_mode in ("global", "workspace-isolated"):
+        return explicit_mode
+    resolved_target = target_home.resolve()
+    if resolved_target.name == "workspace" or (resolved_target.parent.name != "Users" and resolved_target.parent.parent.name == "users"):
+        return "workspace-isolated"
+    try:
+        if resolved_target != _real_system_home() and (
+            _detect_shared_account(_real_system_home()) or "users" in resolved_target.parts
+        ):
+            return "workspace-isolated"
+    except OSError:
+        pass
+    return "global"
+
+
+def _write_install_receipt(
+    *,
+    target_home: Path,
+    repo_root: Path,
+    profile_path: Path | None,
+    explicit_agents: set[str] | None,
+    create_missing: bool,
+    disabled_ids: set[str],
+    prune_broken: bool,
+    mode: str | None,
+    dry_run: bool,
+) -> Path:
+    receipt_path = target_home / ".agents" / RECEIPT_FILENAME
+    profile_val: str | None = None
+    if profile_path is not None:
+        try:
+            profile_val = str(profile_path.resolve().relative_to(repo_root.resolve()))
+        except ValueError:
+            profile_val = str(profile_path.resolve())
+    payload = {
+        "version": 1,
+        "mode": _infer_install_mode(target_home, mode),
+        "repo_path": str(repo_root.resolve()),
+        "target_home": str(target_home.resolve()),
+        "profile": profile_val,
+        "agents": sorted(explicit_agents) if explicit_agents is not None else None,
+        "create_missing": create_missing,
+        "no_superpowers": "superpowers" in disabled_ids,
+        "no_mattpocock": "mattpocock-skills" in disabled_ids,
+        "no_pstack": "pstack" in disabled_ids,
+        "no_prune": not prune_broken,
+        "installed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    if dry_run:
+        print(f"  [RECEIPT DRY] {receipt_path} (mode={payload['mode']})")
+        return receipt_path
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return receipt_path
+
+
+def _discover_receipt(
+    *, explicit_receipt: Path | None, cwd: Path, env_home: Path
+) -> tuple[Path | None, dict[str, Any] | None, str | None]:
+    """按确定性顺序查找本机安装回执：
+      1. 显式 --receipt
+      2. 从 cwd 逐级向上查找 <dir>/.agents/.ai-skill-install.json
+      3. 回落查找 env_home/.agents/.ai-skill-install.json
+      4. 均未命中时 Fail-Closed（特别是检测到共享账号 <home>/users/ 时严禁盲写全局 HOME）。
+    """
+    if explicit_receipt is not None:
+        rp = explicit_receipt.expanduser().resolve()
+        if not rp.is_file():
+            return None, None, f"[FAIL-CLOSED] 指定的回执文件不存在: {rp}"
+        try:
+            return rp, json.loads(rp.read_text(encoding="utf-8")), None
+        except (OSError, json.JSONDecodeError) as exc:
+            return None, None, f"[FAIL-CLOSED] 无法解析回执文件 {rp}: {exc}"
+
+    cur = cwd.resolve()
+    searched: list[str] = []
+    for parent in (cur, *cur.parents):
+        cand = parent / ".agents" / RECEIPT_FILENAME
+        searched.append(str(cand))
+        if cand.is_file():
+            try:
+                return cand, json.loads(cand.read_text(encoding="utf-8")), None
+            except (OSError, json.JSONDecodeError) as exc:
+                return None, None, f"[FAIL-CLOSED] 回执文件损坏 {cand}: {exc}"
+
+    home_cand = env_home.resolve() / ".agents" / RECEIPT_FILENAME
+    if str(home_cand) not in searched:
+        searched.append(str(home_cand))
+        if home_cand.is_file():
+            try:
+                return home_cand, json.loads(home_cand.read_text(encoding="utf-8")), None
+            except (OSError, json.JSONDecodeError) as exc:
+                return None, None, f"[FAIL-CLOSED] 回执文件损坏 {home_cand}: {exc}"
+
+    if _detect_shared_account(env_home.resolve()):
+        return (
+            None,
+            None,
+            "[FAIL-CLOSED] 检测到多人共享账号目录特征（存在 "
+            f"{env_home / 'users'}），且当前工作目录 {cur} 向上及全局目录均未找到 {RECEIPT_FILENAME}。\n"
+            "  为防止误写团队共享全局目录，已中止自动更新。\n"
+            "  请切回个人工作区后重试，或显式传入回执路径：\n"
+            f"    python3 {REPO_ROOT / 'scripts' / 'ai_skill.py'} self-update --receipt <个人工作区>/.agents/{RECEIPT_FILENAME}",
+        )
+
+    return (
+        None,
+        None,
+        f"[FAIL-CLOSED] 未找到本机安装回执 {RECEIPT_FILENAME}（已查 {cur} 向上及 {home_cand}）。\n"
+        "  请先执行一次 bootstrap 生成本机回执，或通过 --receipt 显式指定回执路径：\n"
+        f"    python3 {REPO_ROOT / 'scripts' / 'ai_skill.py'} bootstrap",
+    )
 
 
 def _resolve_local_source_path(spec: LocalSourceSpec, *, home: Path, repo_root: Path) -> Path:
@@ -714,6 +854,128 @@ def _cmd_sync_flow(
     return 0
 
 
+def _cmd_self_update(
+    *,
+    explicit_receipt: Path | None,
+    cwd: Path,
+    env_home: Path,
+    manifest_override: Path | None,
+    offline: bool,
+    dry_run: bool,
+    skip_self_pull: bool,
+) -> int:
+    receipt_path, receipt, err = _discover_receipt(
+        explicit_receipt=explicit_receipt, cwd=cwd, env_home=env_home
+    )
+    if err or receipt_path is None or receipt is None:
+        print(err or "[FAIL-CLOSED] 未找到有效安装回执", file=sys.stderr)
+        return 2
+
+    repo_root = Path(receipt.get("repo_path") or str(REPO_ROOT)).expanduser().resolve()
+    target_home = Path(receipt["target_home"]).expanduser().resolve()
+    mode_label = receipt.get("mode", "global")
+    print(f"=== ai-skill self-update (mode={mode_label}, receipt={receipt_path}) ===")
+    print(f"  repo={repo_root} | target_home={target_home}")
+
+    # 1. 拉取 ai-skill 自身（带脏仓跳过保护 + HEAD 变化自动重入新版引擎）
+    if not skip_self_pull and not offline and _is_git_repo(repo_root):
+        prev_sha = _git_head_sha(repo_root)
+        is_dirty, dirty_lines = _git_is_dirty(repo_root)
+        if is_dirty:
+            print(
+                f"  [WARN] ai-skill 工作区存在未提交改动（{len(dirty_lines)} 项），"
+                f"已跳过自身 git pull（保留本地改动，当前 {prev_sha}），继续更新外部源与软链。"
+            )
+        elif dry_run:
+            print(f"  [SELF-PULL DRY] git -C {repo_root} pull --ff-only (当前 {prev_sha})")
+        else:
+            rc_pull, out_pull = _run_git(["pull", "--ff-only"], cwd=repo_root)
+            if rc_pull != 0:
+                print(
+                    f"  [WARN] ai-skill 自身 git pull 失败（已保留 {prev_sha}，继续离线/外部更新）: "
+                    f"{out_pull[:160]}"
+                )
+            else:
+                new_sha = _git_head_sha(repo_root)
+                first_line = out_pull.splitlines()[0] if out_pull else "ok"
+                print(f"  [SELF-PULL] ai-skill: {prev_sha} -> {new_sha} ({first_line})")
+                new_engine = repo_root / "scripts" / "ai_skill.py"
+                if new_sha and prev_sha and new_sha != prev_sha and new_engine.is_file():
+                    reexec_args = [
+                        sys.executable,
+                        str(new_engine),
+                        "self-update",
+                        "--receipt",
+                        str(receipt_path),
+                        "--skip-self-pull",
+                    ]
+                    if manifest_override is not None:
+                        reexec_args.extend(["--manifest", str(manifest_override)])
+                    if dry_run:
+                        reexec_args.append("--dry-run")
+                    if offline:
+                        reexec_args.append("--offline")
+                    print(f"  [RE-EXEC] 检测到 ai-skill 已更新至 {new_sha}，切换新版引擎执行后续步骤...")
+                    sys.stdout.flush()
+                    sys.stderr.flush()
+                    os.execv(sys.executable, reexec_args)
+
+    # 2. 按回执锁定参数加载配置并执行外部源更新 + 软链刷新 + audit
+    manifest_path = (
+        manifest_override.expanduser().resolve()
+        if manifest_override is not None
+        else (repo_root / "manifest.json")
+    )
+    profile_raw = receipt.get("profile")
+    profile_path: Path | None = None
+    if profile_raw:
+        pp = Path(profile_raw).expanduser()
+        profile_path = pp.resolve() if pp.is_absolute() else (repo_root / pp).resolve()
+
+    cfg = _load_config(manifest_path, profile_path, home=target_home, repo_root=repo_root)
+
+    agents_raw = receipt.get("agents")
+    explicit_agents = set(agents_raw) if isinstance(agents_raw, list) else None
+    disabled_ids: set[str] = set()
+    if receipt.get("no_superpowers"):
+        disabled_ids.add("superpowers")
+    if receipt.get("no_mattpocock"):
+        disabled_ids.add("mattpocock-skills")
+    if receipt.get("no_pstack"):
+        disabled_ids.add("pstack")
+    prune_broken = not bool(receipt.get("no_prune", False))
+    create_missing = bool(receipt.get("create_missing", False))
+
+    rc = _cmd_sync_flow(
+        mode="update",
+        cfg=cfg,
+        home=target_home,
+        repo_root=repo_root,
+        offline=offline,
+        disabled_ids=disabled_ids,
+        explicit_agents=explicit_agents,
+        create_missing=create_missing,
+        dry_run=dry_run,
+        prune_broken=prune_broken,
+    )
+    if rc != 0 or dry_run:
+        return rc
+
+    print("\n--- 自更新后体检 ---")
+    audit_agents = (
+        {a for a in explicit_agents if a != "agents-home"}
+        if explicit_agents is not None
+        else None
+    )
+    return _cmd_audit(
+        cfg,
+        home=target_home,
+        repo_root=repo_root,
+        disabled_ids=disabled_ids,
+        explicit_agents=audit_agents,
+    )
+
+
 def _cmd_audit(
     cfg: EngineConfig,
     *,
@@ -933,11 +1195,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument(
         "command",
-        choices=["bootstrap", "update", "sync", "audit", "check-upstream", "uninstall"],
-        help="bootstrap=首次/换机一键自举 | update=拉最新外部源+校验+同步 | sync=纯本地铺链 | audit=只读体检 | check-upstream=巡检上游增量 | uninstall=无痕卸载软链",
+        choices=["bootstrap", "self-update", "update", "sync", "audit", "check-upstream", "uninstall"],
+        help="bootstrap=首次/换机一键自举(写本机回执) | self-update=读本机回执全自动拉新与重入更新 | update=拉最新外部源+校验+同步 | sync=纯本地铺链 | audit=只读体检 | check-upstream=巡检上游增量 | uninstall=无痕卸载软链",
     )
-    ap.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST, help="manifest.json 路径")
+    ap.add_argument("--manifest", type=Path, default=None, help="manifest.json 路径（默认仓根 manifest.json）")
     ap.add_argument("--profile", type=Path, default=None, help="可选公司覆盖层 profile.json（如 company/fabu/profile.json）")
+    ap.add_argument("--receipt", type=Path, default=None, help="显式指定本机回执 .ai-skill-install.json 路径（self-update 用）")
+    ap.add_argument("--mode", choices=["global", "workspace-isolated"], default=None, help="显式标记写入回执的安装模式")
+    ap.add_argument("--cwd", type=Path, default=None, help="覆盖回执查找起始目录（默认当前工作目录）")
+    ap.add_argument("--skip-self-pull", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--agents", type=str, default="", help="逗号分隔的目标 Agent 子集")
     ap.add_argument("--create-missing", action="store_true", help="即使未检测到客户端也预建目标目录")
     ap.add_argument("--offline", action="store_true", help="纯离线模式，不执行任何网络 git 操作")
@@ -948,7 +1214,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="只预览变更，不落盘")
     args = ap.parse_args(argv)
 
-    manifest_path = args.manifest.expanduser()
+    if args.command == "self-update":
+        cwd = args.cwd.expanduser().resolve() if args.cwd is not None else Path.cwd()
+        return _cmd_self_update(
+            explicit_receipt=args.receipt,
+            cwd=cwd,
+            env_home=home,
+            manifest_override=args.manifest,
+            offline=args.offline,
+            dry_run=args.dry_run,
+            skip_self_pull=args.skip_self_pull,
+        )
+
+    manifest_path = (args.manifest or DEFAULT_MANIFEST).expanduser()
     if not manifest_path.is_absolute():
         manifest_path = (REPO_ROOT / manifest_path).resolve()
     profile_path: Path | None = None
@@ -977,7 +1255,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "uninstall":
         return _cmd_uninstall(cfg, home=home, repo_root=REPO_ROOT, explicit_agents=explicit_agents, dry_run=args.dry_run)
 
-    return _cmd_sync_flow(
+    rc = _cmd_sync_flow(
         mode=args.command,
         cfg=cfg,
         home=home,
@@ -989,6 +1267,21 @@ def main(argv: list[str] | None = None) -> int:
         dry_run=args.dry_run,
         prune_broken=not args.no_prune,
     )
+    if rc == 0 and args.command == "bootstrap":
+        rp = _write_install_receipt(
+            target_home=home,
+            repo_root=REPO_ROOT,
+            profile_path=profile_path,
+            explicit_agents=explicit_agents,
+            create_missing=args.create_missing,
+            disabled_ids=disabled_ids,
+            prune_broken=not args.no_prune,
+            mode=args.mode,
+            dry_run=args.dry_run,
+        )
+        if not args.dry_run:
+            print(f"  [RECEIPT] 已写入本机安装回执: {rp}")
+    return rc
 
 
 if __name__ == "__main__":

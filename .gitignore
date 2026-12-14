@@ -1,7 +1,6 @@
+# 系统与工具本地产物
 .idea
-!/yunxiao-workflow-router/.claude/
-!/yunxiao-workflow-router/CLAUDE.md
-!/yuque-comment/IDEA.md
+.DS_Store
 
-# yunxiao-workflow-router 本地配置（含 token，禁止入库，模板见 config.example.json）
-yunxiao-workflow-router/config.json
+# demos/yuque-comment 本地私有说明（不入库）
+!/demos/yuque-comment/IDEA.md

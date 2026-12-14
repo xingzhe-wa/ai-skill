@@ -1,5 +1,7 @@
 # 语雀私有评论
 
+> **归档位置**：`ai-skill` 仓 `demos/yuque-comment/`（AI 产出 Demo 归档区，与 Skill 套件解耦，独立可运行）。
+
 这是一个 Chrome MV3 浏览器扩展 MVP，用于在 `yuque.com` 文档右侧维护只属于自己的评论，并在同一个本地目录记录语雀浏览历史。评论和历史都不调用语雀私有 API，也不会上传到后端；数据通过 File System Access API 写入用户选择目录中的固定文件：
 
 ```text

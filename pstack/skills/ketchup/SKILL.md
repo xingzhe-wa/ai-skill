@@ -1,6 +1,7 @@
 ---
 name: ketchup
 description: 用大白话快速同步自你上次发言以来发生了什么变化，并完整列出所有「等你拍板」的决策项（单靠这条回复就能直接做决定）。用户调用 /ketchup 或要求「同步一下进展和等我决定的事」时启用。
+disable-model-invocation: true
 ---
 
 # Ketchup — 快速进度同步与待拍板清单

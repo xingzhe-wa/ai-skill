@@ -1,6 +1,7 @@
 ---
 name: architect
 description: 跨函数边界写代码或设计非琐碎功能前，先锁定核心数据结构、类型签名、状态归属与模块边界，避免直接写码锁死坏结构。用户调用 /architect 或启动跨模块设计时启用。
+disable-model-invocation: true
 ---
 
 # Architect — 先定数据结构与边界，再写逻辑

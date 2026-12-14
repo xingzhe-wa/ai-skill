@@ -1,6 +1,7 @@
 ---
 name: show-me-your-work
 description: 为长任务、多阶段改造或跨机/跨会话交接维护一份可审计的追加式决策日志 TSV（时间、阶段、决策、原因、实证指针、结果），配套 scripts/log.sh 安全追加脚本。用户调用 /show-me-your-work 或开展跨会话/多阶段自治工作时启用。
+disable-model-invocation: true
 ---
 
 # Show Me Your Work — 可审计的追加式决策日志（TSV）

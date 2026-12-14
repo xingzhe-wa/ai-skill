@@ -1,6 +1,7 @@
 ---
 name: sharpen
 description: 把模糊任务或需求 Prompt 打磨得更深（不扩大范围），再输出改写后的高密度指令，不直接执行任务。仅在用户调用 /sharpen 或要求「帮我把需求/prompt 打磨深一点」时启用。
+disable-model-invocation: true
 ---
 
 # Sharpen — 把任务打磨得更深，而非更大

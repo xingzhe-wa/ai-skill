@@ -1,6 +1,7 @@
 ---
 name: figure-it-out
 description: 面向「只给目标、不给步骤」的复杂/大型/探索性任务：由 AI 自己把完成标准写成可证伪断言、先建改前基线验收集、按小单元假设循环推进并留存可审计决策轨迹。用户调用 /figure-it-out 或给出高难度目标让 AI 自主设计闭环时启用。
+disable-model-invocation: true
 ---
 
 # Figure It Out — 目标驱动的自主闭环执行

@@ -1,6 +1,7 @@
 ---
 name: correct
 description: 把仓库中反复踩过的坑和 Agent 重复犯的错彻底变成「写不出来」的硬护栏：按架构 → 类型 → 带修法提示的静态检查/Lint → 行为单测 → 文档的严格优先级治理，并用历史真错反证新检查有效。用户调用 /correct 或修完真实 Bug 后执行棘轮固坑时启用。
+disable-model-invocation: true
 ---
 
 # Correct — 把踩过的坑锁死成代码护栏，终结坑位库膨胀

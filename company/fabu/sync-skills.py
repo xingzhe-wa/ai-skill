@@ -2,11 +2,12 @@
 # -*- coding: utf-8 -*-
 """本机 Skill 权威源盘点与全 Agent 一键同步脚本（纯标准库，幂等安全）。
 
-双层权威源设计（面向工作站迁移）：
+五层权威源设计（面向工作站迁移）：
   1. 个人通用权威源：~/.agents/skills（实体目录）
   2. 公司工作区权威源：/Users/wa/fabu/code/.agents/skills（实体目录，可通过 WORKSPACE_SKILLS_DIR 覆盖）
   3. 工程迭代棘轮源（pstack 精选）：~/.agents/pstack/skills（可通过 PSTACK_SKILLS_DIR 覆盖，默认指向 ai-skill/pstack/skills）
-  4. 外部托管只读源：~/.agents/superpowers/skills（若存在，同步至各 Agent）
+  4. 外部托管只读白名单源（mattpocock/skills 精选 10 项）：~/.agents/mattpocock-skills/skills（可通过 MATTPOCOCK_SKILLS_DIR 覆盖）
+  5. 外部托管只读源：~/.agents/superpowers/skills（若存在，同步至各 Agent）
 
 安全护栏：
   - 绝不删除或覆盖任何目标目录下的「实体目录」（仅创建/更新软链，遇同名实体目录跳过并告警）；
@@ -29,7 +30,22 @@ HOME = Path.home()
 PERSONAL_ROOT = Path(os.environ.get("PERSONAL_SKILLS_DIR", str(HOME / ".agents" / "skills")))
 WORKSPACE_ROOT = Path(os.environ.get("WORKSPACE_SKILLS_DIR", "/Users/wa/fabu/code/.agents/skills"))
 PSTACK_ROOT = Path(os.environ.get("PSTACK_SKILLS_DIR", str(HOME / ".agents" / "pstack" / "skills")))
+MATTPOCOCK_ROOT = Path(os.environ.get("MATTPOCOCK_SKILLS_DIR", str(HOME / ".agents" / "mattpocock-skills" / "skills")))
 SUPERPOWERS_ROOT = HOME / ".agents" / "superpowers" / "skills"
+
+# mattpocock/skills 精选白名单（7 核心阶段技能 + 3 必需底层支撑依赖，避免全仓 40 项撑爆技能池）
+MATTPOCOCK_ALLOWLIST: tuple[str, ...] = (
+    "productivity/grilling",
+    "engineering/to-spec",
+    "engineering/to-tickets",
+    "engineering/tdd",
+    "productivity/handoff",
+    "engineering/improve-codebase-architecture",
+    "engineering/retro",
+    "engineering/codebase-design",
+    "engineering/domain-modeling",
+    "productivity/writing-for-agents",
+)
 
 # 全局 Agent 目录：接收 个人通用 + 公司工作区 + superpowers（若启用）
 GLOBAL_AGENT_TARGETS: list[tuple[str, Path]] = [
@@ -69,15 +85,29 @@ def _scan_real_skills(root: Path) -> dict[str, Path]:
     return out
 
 
+def _scan_allowlisted_skills(root: Path, rel_paths: tuple[str, ...]) -> dict[str, Path]:
+    """按精确白名单相对路径扫描嵌套分类目录中的只读外部 Skill。"""
+    out: dict[str, Path] = {}
+    if not root.is_dir():
+        return out
+    for rel in rel_paths:
+        p = root / rel
+        if p.is_dir() and (p / "SKILL.md").is_file():
+            out[p.name] = p.resolve()
+    return out
+
+
 def _collect_sources(
     include_superpowers: bool,
     include_pstack: bool,
-) -> tuple[dict[str, Path], dict[str, Path], dict[str, Path], dict[str, Path]]:
+    include_mattpocock: bool,
+) -> tuple[dict[str, Path], dict[str, Path], dict[str, Path], dict[str, Path], dict[str, Path]]:
     personal = _scan_real_skills(PERSONAL_ROOT)
     workspace = _scan_real_skills(WORKSPACE_ROOT)
     pstack = _scan_real_skills(PSTACK_ROOT) if include_pstack else {}
+    mattpocock = _scan_allowlisted_skills(MATTPOCOCK_ROOT, MATTPOCOCK_ALLOWLIST) if include_mattpocock else {}
     superpowers = _scan_real_skills(SUPERPOWERS_ROOT) if include_superpowers else {}
-    return personal, workspace, pstack, superpowers
+    return personal, workspace, pstack, mattpocock, superpowers
 
 
 def _sync_target(
@@ -134,15 +164,18 @@ def _sync_target(
     return stats
 
 
-def cmd_audit(include_superpowers: bool, include_pstack: bool) -> int:
-    personal, workspace, pstack, superpowers = _collect_sources(include_superpowers, include_pstack)
+def cmd_audit(include_superpowers: bool, include_pstack: bool, include_mattpocock: bool) -> int:
+    personal, workspace, pstack, mattpocock, superpowers = _collect_sources(
+        include_superpowers, include_pstack, include_mattpocock
+    )
     print("=== 权威源汇总 ===")
     print(f"  1. 个人通用权威源   ({PERSONAL_ROOT}): {len(personal)} 个 -> {', '.join(sorted(personal)) or '(无)'}")
     print(f"  2. 公司工作区权威源 ({WORKSPACE_ROOT}): {len(workspace)} 个 -> {', '.join(sorted(workspace)) or '(无)'}")
     print(f"  3. pstack 棘轮套件  ({PSTACK_ROOT}): {len(pstack)} 个 -> {', '.join(sorted(pstack)) or '(无)'}")
-    print(f"  4. 外部托管 superpowers ({SUPERPOWERS_ROOT}): {len(superpowers)} 个")
+    print(f"  4. mattpocock 精选  ({MATTPOCOCK_ROOT}): {len(mattpocock)}/{len(MATTPOCOCK_ALLOWLIST)} 个 -> {', '.join(sorted(mattpocock)) or '(无)'}")
+    print(f"  5. 外部托管 superpowers ({SUPERPOWERS_ROOT}): {len(superpowers)} 个")
 
-    all_global = {**superpowers, **pstack, **personal, **workspace}
+    all_global = {**superpowers, **mattpocock, **pstack, **personal, **workspace}
     print("\n=== 各 Agent 目录同步覆盖与健康度 ===")
     check_roots = [("home-.agents", PERSONAL_ROOT)] + GLOBAL_AGENT_TARGETS + OBSERVED_EXTRA_ROOTS
     seen_paths: set[Path] = set()
@@ -195,26 +228,31 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="Preview changes without modifying symlinks")
     ap.add_argument("--no-superpowers", action="store_true", help="Do not sync ~/.agents/superpowers/skills")
     ap.add_argument("--no-pstack", action="store_true", help="Do not sync ~/.agents/pstack/skills")
+    ap.add_argument("--no-mattpocock", action="store_true", help="Do not sync ~/.agents/mattpocock-skills/skills allowlist")
     ap.add_argument("--no-prune", action="store_true", help="Do not remove broken symlinks")
     args = ap.parse_args()
 
     inc_sp = not args.no_superpowers
     inc_ps = not args.no_pstack
+    inc_mp = not args.no_mattpocock
     if args.audit:
-        return cmd_audit(inc_sp, inc_ps)
+        return cmd_audit(inc_sp, inc_ps, inc_mp)
 
-    personal, workspace, pstack, superpowers = _collect_sources(inc_sp, inc_ps)
-    # 优先级：workspace > personal > pstack > superpowers（同名时不互相覆盖实体）
-    global_desired = {**superpowers, **pstack, **personal, **workspace}
+    personal, workspace, pstack, mattpocock, superpowers = _collect_sources(inc_sp, inc_ps, inc_mp)
+    # 优先级：workspace > personal > pstack > mattpocock > superpowers（同名时不互相覆盖实体）
+    global_desired = {**superpowers, **mattpocock, **pstack, **personal, **workspace}
 
-    print(f"同步源：个人通用={len(personal)} | 公司工作区={len(workspace)} | pstack={len(pstack)} | superpowers={len(superpowers)} (dry_run={args.dry_run})")
+    print(
+        f"同步源：个人通用={len(personal)} | 公司工作区={len(workspace)} | "
+        f"pstack={len(pstack)} | mattpocock={len(mattpocock)} | superpowers={len(superpowers)} (dry_run={args.dry_run})"
+    )
     for label, tdir in GLOBAL_AGENT_TARGETS:
         st = _sync_target(label, tdir, global_desired, dry_run=args.dry_run, prune_broken=not args.no_prune)
         print(f"  {label:14s}: +{st['created']} 新建, ~{st['updated']} 更新, ={st['unchanged']} 一致, 跳过实体={st['skipped_real']}, 清理失效={st['pruned']}")
 
     for label, tdir in WORKSPACE_ONLY_TARGETS:
-        # home-.agents 同步工作区 + pstack + superpowers，code-.claude 仅同步工作区自建
-        desired = {**superpowers, **pstack, **workspace} if label == "home-.agents" else workspace
+        # home-.agents 同步工作区 + pstack + mattpocock + superpowers，code-.claude 仅同步工作区自建
+        desired = {**superpowers, **mattpocock, **pstack, **workspace} if label == "home-.agents" else workspace
         st = _sync_target(label, tdir, desired, dry_run=args.dry_run, prune_broken=not args.no_prune)
         print(f"  {label:14s}: +{st['created']} 新建, ~{st['updated']} 更新, ={st['unchanged']} 一致, 跳过实体={st['skipped_real']}, 清理失效={st['pruned']}")
 

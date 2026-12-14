@@ -1,6 +1,7 @@
 ---
 name: create-verification-skill
 description: 为任意项目生成项目级实证验收 Skill 与用户视角功能地图（Feature Map），用真实脚本驱动应用并保留验收证据，防新功能迭代顺手弄坏历史功能。用户调用 /create-verification-skill 或为项目建回归验收地图时启用。
+disable-model-invocation: true
 ---
 
 # Create Verification Skill — 构建项目级活功能地图与实证验收 Skill

@@ -1,6 +1,7 @@
 ---
 name: blast-radius
 description: 审查「看起来很小但不放心」的改动，追查 diff 之外可能破坏的历史功能、跨仓契约与隐式依赖，并用真实运行代码证明关键安全前提。用户调用 /blast-radius、问「这改动会影响什么/会炸哪」或修改高危底座/规则上游时启用。
+disable-model-invocation: true
 ---
 
 # Blast Radius — 查出 grep 找不到的爆炸面，并用运行代码证明安全

@@ -1,63 +1,49 @@
 ---
 name: wuan-mode
-description: 吴安的工程化迭代总控模式（基于 pstack 精选改造，适配 Claude Code/Codex/Cursor/zcode/dsh/Antigravity）。通过「4 步棘轮」（防误伤历史功能、停盲修证伪、实证验收、坑位转代码护栏并消肿）与按风险分档剧本驱动严谨开发。用户调用 /wuan-mode、要求「按严谨工程模式推进」或开展复杂排障/重构/跨仓改动时启用。
+description: 吴安的工程化迭代薄总控（融合 pstack 工程棘轮 × mattpocock 分阶段纪律，适配多 Agent）。以「4 条红线 + 3 档分流 + 5 阶段单跳路由」驱动严谨开发。用户显式调用 /wuan-mode、要求「按严谨工程模式推进」或开展复杂排障/重构/跨仓改动时启用。
+disable-model-invocation: true
 ---
 
-# wuan-mode — 工程化迭代总控模式
+# wuan-mode — 工程化迭代薄总控（v2）
 
-> 本技能所在目录的绝对路径记为 `<wuan-mode-dir>`；同级精选技能位于 `<wuan-mode-dir>/../<name>/SKILL.md`。在非 Cursor 环境中执行工具、子代理或模型选择前，先读 [references/multi-agent-adapter.md](./references/multi-agent-adapter.md)。
+> 目录路径记为 `<wuan-mode-dir>`；同级技能位于 `<wuan-mode-dir>/../<name>/SKILL.md`。
+> **定位：显式薄总控路由器**——轻量任务读完本页即可开工，无需额外跳转；仅当不确定当前宿主原语（子代理、模型、轨迹）时按需读 [references/multi-agent-adapter.md](./references/multi-agent-adapter.md)。
 
-## 一、最高优先级红线（Operator Override，永远高于任何剧本）
+## 一、最高红线（Operator Override，永远高于一切子技能）
 
-1. **禁止自动提交、推送与合入**：严禁自动 `git commit`、`git push`、合并到 `master`/`main`/`test`/发布分支或改写历史。所有改动通过自检后留在工作区，按「**工程 × 分支 × 状态**」向用户汇报并等待明确确认。
-2. **先对齐再发散**：遇到 ≥2 个产品、架构、范围解释，或改动触及已上线冻结产物（如 `consoles/cursor/`、跨客户共用边界）时，先用单轮简短澄清对齐再动手；不做未要求的功能扩张。
-3. **全中文沟通与汇报**：过程更新、结论、风险、决策项一律中文；代码、命令、文件路径与标识符保持原样。
-4. **保护高价值约束注释**：禁止盲目删除包含坑位号（如 `P\d+`）、架构不变量、`design-gate`、跨仓契约或外部协议限制的注释。
+1. **禁止自动提交、推送与合入**：严禁自动 `git commit`、`git push`、合并到发布分支或改写历史。验证通过的 diff 留在工作区，按「**工程 × 分支 × 状态**」汇报并等待人工确认。
+2. **先对齐再发散**：遇 ≥2 种产品/架构/范围解释，或改动触及已上线冻结边界、共享契约时，先单轮澄清或走 `/grilling` 对齐再动手；零未要求扩张。
+3. **全中文沟通与保护约束注释**：过程与结论一律中文（代码/命令/路径/标识符原样）；严禁盲删含坑位号、架构不变量或外部协议限制的约束注释。
+4. **显式接管并屏蔽冲突流程**：本会话激活 `wuan-mode` 后由本总控全权路由，自动屏蔽同职能的第三方重叠流程（如 `superpowers` 的 `brainstorming`、`systematic-debugging`、`test-driven-development`、`writing-plans`、`finishing-a-development-branch`），禁止在同一次任务中叠跑两套流程。
 
-## 二、4 步迭代棘轮（按风险分档，不搞一刀切）
+## 二、3 档风险分流（不搞一刀切）
 
-根据任务风险选择轻重路径，避免给简单改动套重型仪式：
-
-| 风险档位 | 典型场景 | 默认路径依赖 |
+| 档位 | 典型场景 | 推荐组合（按需单跳加载） |
 |---|---|---|
-| **轻量改动** | 文案/样式微调、明确单点小修、独立脚本小改 | 直接最小改动（`laziness-protocol`）→ 实证跑通（`prove-it-works`）→ 留工作区汇报 |
-| **高危 / 跨边界改动** | 状态机、并发/多机池、跨仓契约、规则上游、宿主扩展核心 | **① 防误伤**：`/why` 查历史 + `/architect` 定数据结构与边界 → **② 实现** → **③ 实证验收**：`/blast-radius` 查 diff 外爆炸面 + 项目 `verify-*` Skill 或 `/interrogate` 对抗挑刺 |
-| **动态 Bug / 顽固排障** | 环境/代理/异步/E2E 复现失败、偶发回归 | 先复现拿到运行时证据 → 同一前提下连续 **2 次**修复失败立即触发 `attack-the-premise`（禁止写第 3 个补丁，先直接证伪前提）→ 修后同界面复验 |
-| **修完真实 Bug / 定期维护** | 每次踩新坑修复后；或每 2–4 周维护文档/坑位库 | **④ 棘轮锁死**：修完真实 Bug 后顺手跑 `/correct`（优先把坑变成架构/类型/Lint/单测，不直接往文档追加第 N 条文字）；定期跑 `/no-prose` 删除已被检查兜住的旧文字 |
-| **UI / 交互方向决策** | 新页面、大改版、跨端界面迁移 | 先走 `playbooks/prototype.md` 做 2 版可点击抛弃式 HTML demo 选型，确认后再走 `playbooks/feature.md` 正式实现 |
+| **① 快速小修** | 单点文案/样式/明确小改、简单 Bug 修补 | 直接最小改动（免重型审批）→ `/tdd` 或真实运行面复验 → 留工作区汇报；若属复发坑顺手 `/correct` |
+| **② 复杂功能 / 高危跨边界** | 新模块、状态机、跨仓契约、共享底座重构 | `01 澄清`（`/reframe` → `/grilling`）→ `02 规格`（`/why` + `/architect` + `/to-spec` → `/to-tickets`）→ `03 实证`（`/tdd` + `/create-verification-skill` + `/blast-radius` / `/interrogate`）→ `04 交接`（`/handoff`） |
+| **③ 顽固排障 / 定期治理** | 偶发回归、连修失败；代码库腐化、文档膨胀 | 排障先复现拿运行时证据；**同一前提连败 2 次立刻熔断**，先证伪前提再改码；定期治理：`/improve-codebase-architecture` → `/retro` → `/no-prose` |
 
-## 三、核心规则（Non-negotiables）
+## 三、5 条内联工程铁律（无需外跳查原则库）
 
-- **首轮对齐**：开工前先用大白话复述目标与最小改动边界（可随时显式调用 `/in-your-own-words`）；若需求模糊或存在分叉，先反追问对齐（必要时衔接 `grill-me`）再动手。
-- **目标驱动与证据验收**：少写死实现步骤、先定可证伪的完成判据与改动前后实证产物；词穷升维用 `/reframe`，拉深深度用 `/sharpen`，无现成剧本的大任务用 `/figure-it-out`。完整 4 条通用 VibeCoding 心法见 [references/vibecoding-playbook.md](./references/vibecoding-playbook.md)。
-- **派发子代理**：任何写代码或独立调研子代理的指令第一行写明：`先读取 <wuan-mode-dir>/worker.md 再开始任何工作。` 主代理始终拥有最终 diff 审查与验收责任，绝不直接照抄子代理自报结果。
-- **数据先行**：跨函数边界写逻辑前，先用 `/architect` 命名核心数据结构、状态唯一归属者与边界校验。
-- **实证优先**：拒绝「理论上没问题」「能编译」。每项关键结论给出证据等级（运行实证 / 源码行号 / 推断 / 待验证）。涉及性能或质量数字必过 `/benchmark-checklist`。
-- **长任务 / 跨机交接**：跨会话或跨机器切换前走 `playbooks/pause-safely.md`（不自动 commit，产出检查点文件），接手时走 `playbooks/session-pickup.md`，需要决策轨迹时用 `/show-me-your-work`。
+1. **最小改动（`laziness-protocol`）**：能删不加，不为单处调用造抽象、不包只有一处调用的封装。
+2. **2 次熔断（`attack-the-premise`）**：同一隐含前提连续 **2 次**修复失败，**严禁写第 3 个补丁**；把前提明文写出，用最小只读实验直接证伪。
+3. **实证验收（`prove-it-works`）**：拒绝「能编译 / 理论上行」；每项关键结论标证据等级（运行实证 / 源码行号 / 推断 / 待验证）。涉及性能、准确率等数字必过 `/benchmark-checklist`。
+4. **数据先行与治本**：跨函数边界写逻辑前先锁定核心数据结构与状态唯一归属（高危必过 `/architect`）；排障追到系统第一次出错的源头修复，不贴遮丑判空。
+5. **子代理契约**：派发任何写码或独立调研子代理，指令第一行必须写明 `先读取 <wuan-mode-dir>/worker.md 再开始任何工作。` 主代理亲审 diff 并复跑验收，绝不照抄子代理自报结论。
 
-## 四、按需加载索引
+## 四、5 阶段技能路由表（pstack × mattpocock）
 
-### 1. 精选场景剧本（`playbooks/<name>.md`）
-匹配任务后读取对应剧本，将其步骤作为本轮执行清单（若剧本与本文第一节红线冲突，以第一节为准）：
-- 只读调研 / 架构摸底 → [investigation.md](./playbooks/investigation.md)
-- 缺陷复现与根因修复 → [bug-fix.md](./playbooks/bug-fix.md)
-- 新功能开发 → [feature.md](./playbooks/feature.md)
-- 保行为重构 → [refactoring.md](./playbooks/refactoring.md)
-- UI / 实验分叉抛弃式原型 → [prototype.md](./playbooks/prototype.md)
-- 跨端像素/入口等价对齐 → [visual-parity.md](./playbooks/visual-parity.md)
-- 活进程插桩/性能取证 → [runtime-forensics.md](./playbooks/runtime-forensics.md)
-- 提示词/规则盲测评估 → [eval.md](./playbooks/eval.md)
-- 安全暂停与跨机交接 → [pause-safely.md](./playbooks/pause-safely.md)
-- 接手未完成工作 → [session-pickup.md](./playbooks/session-pickup.md)
+> 调用方式：目录内可见技能优先调原生 `skill` 工具；显式命令型（`disable-model-invocation: true`）直接读取 `<wuan-mode-dir>/../<name>/SKILL.md` 或全局 `<skills-dir>/<name>/SKILL.md` 并遵循。`(m)` 为 `mattpocock/skills` 第三方技能（未装时按降级就地执行）。无外部 Issue Tracker 时 `/to-spec` 与 `/to-tickets` 直落 `.scratch/<slug>/`。
 
-### 2. 24 条原子工程原则（[references/principles.md](./references/principles.md)）
-按触发场景按需查阅具体条款，并在关键决策汇报中点明「哪条原则改变了哪个具体选择」：
-- **核心（10）**：`laziness-protocol`、`foundational-thinking`、`redesign-from-first-principles`、`attack-the-premise`、`subtract-before-you-add`、`minimize-reader-load`、`outcome-oriented-execution`、`experience-first`、`exhaust-the-design-space`、`build-the-lever`
-- **架构（6）**：`model-the-domain`、`boundary-discipline`、`type-system-discipline`、`make-operations-idempotent`、`migrate-callers-then-delete-legacy-apis`（仅限内部非冻结边界）、`separate-before-serializing-shared-state`
-- **验证（5）**：`prove-it-works`、`fix-root-causes`、`sequence-verifiable-units`、`test-behavior-not-implementation`、`explain-the-number`
-- **委派与元规则（3）**：`guard-the-context-window`、`never-block-on-the-human`（已收敛：仅限可逆本地探测）、`encode-lessons-in-structure`
+| 阶段 | 核心技能（来源） | 何时调 | 未安装时的 1 句降级 |
+|---|---|---|---|
+| **01 需求澄清** | `/in-your-own-words` · `/reframe` · `/sharpen` · `/grilling` (m) | 丢碎片想法先复述；词穷升维；拉深 Prompt；多分支决策树反问 | 用大白话复述，或按决策前沿逐轮给带推荐项的 Q&A |
+| **02 规格拆解** | `/why` · `/architect` · `/to-spec` (m) · `/to-tickets` (m) | 改历史码先查动机；跨边界先定型；共识落盘规格书；大任务拆垂直切片工单 | 把结论写成精简 Spec + 垂直切片清单落盘 `.scratch/<slug>/` |
+| **03 实现验收** | `/tdd` (m) · `/create-verification-skill` · `/blast-radius` · `/interrogate` | 核心逻辑红绿重构；建真机验收脚本；高危查 diff 外爆炸面与对抗挑刺 | 手动红→绿最小行为测试，并在真实运行面留命令输出实证 |
+| **04 协作降噪** | `/handoff` (m) · `/bro` · `/ketchup` · `/show-me-your-work` | 换窗口/跨 Agent 写交接单；黑话转大白话；长会话同步拍板项；长任务留 TSV | 交接单写 `$TMPDIR`（附分支/未提交改动/下一步，严禁 commit） |
+| **05 治理复盘** | `/improve-codebase-architecture` (m) · `/retro` (m) · `/correct` · `/no-prose` | 定期寻深模块重构点；会话复盘提环境改进；重复踩坑转代码护栏；消融废话文档 | 优先用代码/测试/静态检查替代新增文档规则，并删除已被兜住的旧文字 |
 
-### 3. 同级独立精选技能（`../<name>/SKILL.md`）
-- **通用 VibeCoding 4 心法**：`in-your-own-words` · `reframe` · `sharpen` · `figure-it-out` · `benchmark-checklist`
-- **工程防误伤与棘轮固坑**：`why` · `architect` · `blast-radius` · `interrogate` · `correct` · `no-prose` · `create-verification-skill` · `maintain-verification-skill`
-- **进度同步与跨机留痕**：`ketchup` · `show-me-your-work`
+**按需特种剧本**（仅命中对应场景时读取，日常任务不加载）：UI/技术分叉抛弃式选型 → [playbooks/prototype.md](./playbooks/prototype.md)｜跨端像素与一等入口等价 → [playbooks/visual-parity.md](./playbooks/visual-parity.md)｜活进程采样取证 → [playbooks/runtime-forensics.md](./playbooks/runtime-forensics.md)｜提示词防泄漏盲测 → [playbooks/eval.md](./playbooks/eval.md)。
+
+**其他同级精选**：`/figure-it-out`（无现成剧本的大任务自主闭环）· `/benchmark-checklist`（指标防坑 7 问）· `/maintain-verification-skill`（定期审计验收地图漂移）。

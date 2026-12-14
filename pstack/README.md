@@ -2,7 +2,7 @@
 
 本目录基于上游 [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)（`v0.15.51`，MIT）精选改造而来，面向本机 6 个 Agent（**Claude Code / Codex / Cursor / zcode / dsh / Antigravity**）提供**单一权威源 + 软链接分发**的工程化迭代工作流。
 
-核心目标不是把上游 60 个零散 Skill 整包平铺撑爆上下文，而是收敛为 **1 个个人总控入口（`wuan-mode`）+ 15 个高价值独立 Skill**（共 16 个软链入口），一边覆盖日常通用的 **VibeCoding 4 大心法（先对齐目标 → 敢提狠要求 → 少给步骤多给目标 → 拿证据验收）**，一边把高频迭代中的「**防误伤历史功能 → 停盲修证伪 → 实证验收 → 坑位转代码护栏并消肿**」固化成低心智负担的 **4 步棘轮**。
+核心目标不是把上游 60 个零散 Skill 整包平铺撑爆上下文，而是收敛为 **1 个极薄个人总控路由器（`wuan-mode v2`）+ 16 个高价值独立 Skill**（共 17 个软链入口，全部配置 `disable-model-invocation: true` 不占日常自动触发目录），融合 **pstack 工程棘轮 × mattpocock 分阶段纪律**（`01 需求澄清 → 02 规格拆解 → 03 实现验收 → 04 协作降噪 → 05 治理复盘`），实现轻量 1 跳直达、复杂任务按需单跳加载。
 
 ## 目录结构
 
@@ -13,15 +13,14 @@ pstack/
 ├── CHANGELOG.md                             # 迭代记录
 ├── scripts/
 │   └── install_pstack.py                    # 零依赖跨机/跨企业一键同步脚本（自动探测全本机 Agent）
-└── skills/                                  # 16 个顶层 Skill（经脚本软链分发至各 Agent）
-    ├── wuan-mode/                           # 个人总控入口（4 步棘轮 + VibeCoding 4 心法 + 全局红线覆写）
+└── skills/                                  # 17 个顶层 Skill（经脚本软链分发至各 Agent，均设 disable-model-invocation: true）
+    ├── wuan-mode/                           # 个人薄总控路由器（v2：4 条红线 + 3 档分流 + 5 铁律 + 5 阶段单跳路由）
     │   ├── SKILL.md
     │   ├── worker.md                        # 子代理执行契约（去自动提交/去越权）
     │   ├── references/
-    │   │   ├── vibecoding-playbook.md       # 通用 VibeCoding 4 心法速查卡（Put in/Leave out + 证据对照表）
-    │   │   ├── principles.md                # 24 条原子工程原则中文精编（内置按需读，不占顶层名额）
-    │   │   └── multi-agent-adapter.md       # 6 个 Agent 统一工具/子代理/模型/路径适配表
-    │   └── playbooks/                       # 10 个精选场景剧本（bug-fix/feature/refactoring/prototype 等）
+    │   │   └── multi-agent-adapter.md       # 6-Agent（含独立 DSH 列）按需工具/子代理/模型/路径适配表
+    │   └── playbooks/                       # 仅保留 4 个无原子技能替代的特种剧本（prototype/visual-parity/runtime-forensics/eval）
+    ├── bro/                                 # 沟通降噪：把上一条回复去黑话转大白话
     ├── in-your-own-words/                   # 先对齐目标：大白话复述目标与真问题，模糊即反追问
     ├── reframe/                             # 敢提狠要求：词穷学专业术语 + 邻域类比边界 + 重写高密度需求
     ├── sharpen/                             # 把需求打磨得更深（不扩大范围）
@@ -41,17 +40,17 @@ pstack/
 
 ## 与上游 `pstack` 的关键改造（安全覆写）
 
-1. **收敛暴露粒度**：上游 60 个 Skill（含 24 条 `principle-*` 与 498 文件的 `statechart`）直接平铺会撑爆非 Cursor Agent 上下文；本版仅对外暴露 16 个高频入口，24 条原则、VibeCoding 速查卡与 10 个核心剧本内置在 `wuan-mode/` 按需读取。
+1. **薄总控单跳收敛（v2）**：上游 60 个 Skill 平铺会撑爆上下文；v2 仅暴露 17 个显式命令入口（全设 `disable-model-invocation: true`，平时零自动触发噪音），`wuan-mode` 仅保留 `SKILL.md` + `worker.md` + 按需 `multi-agent-adapter.md` + 4 个无原子替代的特种剧本，通用流程交由 5 阶段单跳路由（兼容按白名单接入的第三方 `mattpocock/skills`，未安装时自带 1 句话本地降级）。
 2. **宿主全局红线最高优先级**：
-   - **禁止自动 `git commit` / `git push` / 合并发布分支**：覆盖上游 `opening-a-pr`、`shipping`、`autopilot-full`、`pause-safely` 的自动提交与合入逻辑，一律把验证通过的 diff 留在工作区等人工确认。
-   - **收敛 `never-block-on-the-human`**：仅适用于可逆的只读探测与单义实现；遇到 ≥2 个产品/架构分叉或触及已上线冻结边界时，必须遵守「先对齐再发散」。
-   - **严禁跨冻结边界强行重构**：`migrate-callers-then-delete-legacy-apis` 仅适用于模块内部私密演进，严禁用于已上线冻结端（如 `consoles/cursor/`）或波及跨客户共用代码。
-   - **全中文交付 + 保留高价值约束注释**：不默认删除含 `P\d+` 坑位号、架构不变量、跨仓契约的保命注释。
-3. **跨 6 Agent 去耦合**：剔除未安装的 `cursor-team-kit`（`/deslop`/`control-ui`/`control-cli`）、Cursor 专属 `bugbot`/`benny`/`make-bot-ui` 及缺运行时的 `watch-pr`/`statechart`，并把 Cursor 模型 slug 统一降级为「默认继承父会话模型 + 按当前 Agent 映射」。
+   - **禁止自动 `git commit` / `git push` / 合并发布分支**：覆盖上游自动提交与合入逻辑，验证通过的 diff 一律留在工作区等人工确认。
+   - **显式接管与屏蔽冲突流程**：激活 `/wuan-mode` 时自动屏蔽同职能的 `superpowers` 流程（如 `brainstorming`/`systematic-debugging`/`writing-plans`/`test-driven-development`/`finishing-a-development-branch`），避免双套流程打架。
+   - **彻底零公司耦合**：严禁跨已上线冻结边界强行重构，且全套件零私有公司路径/脚本硬编码。
+   - **全中文交付 + 保护约束注释**：不盲目删除含坑位号、架构不变量、外部协议限制的约束注释。
+3. **跨 6 Agent 精准去耦合**：`multi-agent-adapter.md` 将 `dsh` 独立拆列按真实原生工具（`subagent`/`ask_user_question`/`todo_write`/`skill`/`grep`/`glob`）映射，剔除 Cursor 专属自动化与模型 slug 硬编码，并改为按需读取。
 
 ## 换电脑 / 入职新企业：一键初始化指南
 
-本套件**零公司耦合、零外部依赖（仅需 Python 3）**，克隆到任意目录即可在 10 秒内把 16 个 Skill 铺平到新机器上全部已安装的 Agent（`Claude Code / Codex / Cursor / Antigravity / zcode / dsh / magpie / cc-switch / ~/.agents/skills`）。
+本套件**零公司耦合、零外部依赖（仅需 Python 3）**，克隆到任意目录即可在 10 秒内把 17 个 Skill 铺平到新机器上全部已安装的 Agent（`Claude Code / Codex / Cursor / Antigravity / zcode / dsh / magpie / cc-switch / ~/.agents/skills`）。
 
 ### 方式 A：直接运行一键同步脚本（推荐）
 

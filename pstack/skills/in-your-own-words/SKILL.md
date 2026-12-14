@@ -1,6 +1,7 @@
 ---
 name: in-your-own-words
 description: 开工前让 AI 用大白话复述它理解的用户目标与要解决的真问题，不动代码；若需求仍模糊则引导反追问挖出隐性经验。用户调用 /in-your-own-words 或要求「先用你自己的话复述一遍」时启用。
+disable-model-invocation: true
 ---
 
 # In Your Own Words — 先对齐目标，再动手

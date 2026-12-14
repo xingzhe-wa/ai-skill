@@ -1,6 +1,7 @@
 ---
 name: benchmark-checklist
 description: 在汇报或依据任何性能、延迟、成功率、准确率、token 消耗或核对统计数字做决策前，执行 7 问实证防坑核查（瓶颈、公平调优、物理上限、错误计数、可重复性、端到端相关性、是否真的做了功）。用户调用 /benchmark-checklist 或汇报基准/质量数据时启用。
+disable-model-invocation: true
 ---
 
 # Benchmark Checklist — 数据与基准防坑 7 问

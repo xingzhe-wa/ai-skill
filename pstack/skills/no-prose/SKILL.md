@@ -1,6 +1,7 @@
 ---
 name: no-prose
 description: 治理面向 Agent 的文档、提示词、规则与坑位库膨胀：先将可机械执行的条款转为代码/类型/Lint/测试并删掉冗余文字，再按需对剩余文字做盲测消融裁剪。仅在用户调用 /no-prose 或定期给文档/坑位库消肿时启用。
+disable-model-invocation: true
 ---
 
 # No Prose — 治理文档与坑位库膨胀

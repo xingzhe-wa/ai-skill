@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-14 (v2.0.0)
+
+- 重构 `wuan-mode` 为 **v2 薄总控路由器**（融合 `pstack` 工程棘轮 × `mattpocock/skills` 5 阶段纪律），解决 v1 结构性偏重、DSH 原语映射过时、私有项目耦合与 `superpowers` 冲突问题：
+  - **显著瘦身与单跳直达**：删除 6 份与原子技能重叠的通用剧本（`bug-fix`/`feature`/`refactoring`/`investigation`/`pause-safely`/`session-pickup`）以及 `references/principles.md`、`references/vibecoding-playbook.md`（-8 文件），将 5 条核心铁律内联至 `wuan-mode/SKILL.md`，仅保留 4 份无原子替代的特种剧本（`prototype`/`visual-parity`/`runtime-forensics`/`eval`）；轻量任务冷启动由 ~3,176 tok / 2–3 跳压降至 ~1,750 tok / 1 跳直达；
+  - **显式接管并屏蔽冲突流程**：激活 `/wuan-mode` 时自动屏蔽同职能的 `superpowers` 流程（`brainstorming`/`systematic-debugging`/`test-driven-development`/`writing-plans`/`finishing-a-development-branch`），并给全部 17 个 `pstack` 顶层技能补齐 `disable-model-invocation: true`（平时零自动触发目录噪音）；
+  - **新增 `/bro`**：引入上游 7 行大白话降噪技能至 `pstack/skills/bro/`（顶层 Skill 扩充至 17 个）；
+  - **多宿主与去耦合修正**：`references/multi-agent-adapter.md` 将 `dsh` 从 `zcode` 拆出独立成列并按真实原生工具（`subagent`/`ask_user_question`/`todo_write`/`skill`/`grep`/`glob`）修正，移除悬空引用 `/recall` 并改为按需读取；清零 `wuan-mode` 全量文件内的飞步/PSA 私有项目耦合词；
+  - **5 阶段融合与降级韧性**：按 `01 需求澄清 → 02 规格拆解 → 03 实现验收 → 04 协作降噪 → 05 治理复盘` 路由 `pstack` 与第三方 `mattpocock/skills`（本地无外部 Tracker 时默认落盘 `.scratch/<slug>/`，未安装外部技能时按 1 句降级策略就地执行）。
+
 ## 2026-12-08 (v1.1.0)
 
 - 补齐日常通用 VibeCoding 4 大心法闭环（先对齐目标 → 敢提狠要求 → 少给步骤多给目标 → 拿证据验收），顶层 Skill 由 13 个扩充至 16 个：

@@ -1,6 +1,7 @@
 ---
 name: maintain-verification-skill
 description: 定期审计项目级验收 Skill（verify-*）和功能地图（features/）是否与最新代码漂移：源码核对 + 真实路径驱动，严格区分「文档漂移」「驱动脚本缺口」与「真实产品回归」。用户调用 /maintain-verification-skill 或审计验收地图时启用。
+disable-model-invocation: true
 ---
 
 # Maintain Verification Skill — 保持项目功能地图不腐化

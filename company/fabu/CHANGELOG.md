@@ -85,3 +85,10 @@
 - 误删的 `code/.claude/skills/sync-repos`（只有 `hosts.conf` 无 `SKILL.md` 的空壳）已按原样恢复
 
 最终规模回到 `personal/` 12 个 + `workspace/` 7 个 = **19 个自建 Skill**。
+
+## 2026-12-14 · wuan-mode v2 瘦身重构 + mattpocock/skills 精选 10 项接入
+
+- **接入第三方只读白名单源 `mattpocock/skills`**（`https://github.com/mattpocock/skills.git`，commit `dc4eb4d`）：
+  - 本机建立 `~/.agents/mattpocock-skills -> /Users/wa/workfile/ai/skills` 软链指针，严格遵循「第三方不入自建仓」，在 `EXTERNAL.md` 登记来源与可复现安装命令；
+  - 更新 `company/fabu/sync-skills.py` 并同步至 `~/.agents/sync-skills.py`（字节一致），升级为五层源（优先级 `workspace > personal > pstack > mattpocock > superpowers`），按白名单精准同步 10 个技能（7 核心：`grilling`/`to-spec`/`to-tickets`/`tdd`/`handoff`/`improve-codebase-architecture`/`retro` + 3 必需支撑：`codebase-design`/`domain-modeling`/`writing-for-agents`），不铺全仓 40 项、不动独立 `.claude` 实体；
+- **配套更新 `pstack` v2.0.0**：`wuan-mode` 精简为 7 文件薄总控路由器（新增 `/bro`，全部 17 个 `pstack` 顶层技能启用 `disable-model-invocation: true`，彻底清零私有耦合并独立拆列 DSH 原语映射），全量铺链至本机 8 个全局 Agent 目录与 `~/.agents/skills`，双体检（`sync-skills.py --audit` & `install_pstack.py --audit`）全绿。

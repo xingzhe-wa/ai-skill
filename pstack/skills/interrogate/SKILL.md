@@ -1,6 +1,7 @@
 ---
 name: interrogate
 description: 对抗式 Code Review / 设计挑刺：站在攻破者视角找漏洞，只有通过真实运行命令或代码复现证实的问题才保留，不输出空泛风格建议，不直接修改代码。用户调用 /interrogate、要求「挑刺/压测/对抗审查这段改动」时启用。
+disable-model-invocation: true
 ---
 
 # Interrogate — 只认实证的对抗式审查

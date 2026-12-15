@@ -1,6 +1,6 @@
 ---
 name: adapting-vpn-subscription
-description: 把新的 VPN/Clash 订阅配置自动适配公司内网（飞步 fabu.ai）：注入 fake-ip-filter、nameserver-policy、direct-nameserver-follow-policy、fabu.ai DIRECT 规则与 tun.route-exclude-address，保证订阅更新后内网域名仍可直连；每日自动任务先做内网验证 HTTP 探测（net.fabu.ai:8887）与运行时分流，再决定是否注入。当用户更新 VPN 订阅、FlClash 配置打不开公司内网、或要求适配/检查 Clash 订阅规则时使用。
+description: 把新的 VPN/Clash 订阅配置自动适配公司内网（飞步 fabu.ai）：注入 fake-ip-filter、nameserver-policy、direct-nameserver-follow-policy、fabu.ai DIRECT 规则与 tun.route-exclude-address，保证订阅更新后内网域名仍可直连；每日自动任务做 6 个状态位收敛（系统 DNS/代理绕过/订阅五件套/TUN 路由/内网 DNS 存活/订阅自动更新开关）+ 内网验证 HTTP 探测（net.fabu.ai:8887）+ 分层验收。当用户更新 VPN 订阅、FlClash 配置打不开公司内网、关闭 VPN 后打不开内网、或要求适配/检查 Clash 订阅规则时使用。
 ---
 
 # 适配 VPN 订阅到公司内网（fabu.ai 直连）
@@ -39,9 +39,20 @@ route -n get 192.168.3.168 | grep interface
 curl -s -o /dev/null -w "%{http_code}\n" --max-time 8 http://ones.fabu.ai/
 ```
 
-## 运行时健康探测与故障分流（每日自动任务必做）
+## 全状态位收敛与分层验收（每日自动任务必做）
 
-内网验证网关：`http://net.fabu.ai:8887/`。**HTTP 探测即算验证通过**（返回正常状态码即视为已验证），无需带凭据自动登录。每日自动任务先探测再分流，不要盲目注入：
+内网验证网关：`http://net.fabu.ai:8887/`。**HTTP 探测即算验证通过**（返回正常状态码即视为已验证），无需带凭据自动登录。每日自动任务先盘点状态位再分流，不盲目注入。
+
+### 需收敛的状态位（期望值 / 谁会改写它）
+
+| # | 状态位 | 期望值 | 写者（会改它的东西） | 检查/修复 |
+|---|---|---|---|---|
+| 1 | 系统 DNS（Wi-Fi） | 空 = 跟随 DHCP（内网 DNS `192.168.3.200/10.200`） | **FlClash `autoSetSystemDns`（每次启动/开 TUN 重写为 `223.5.5.5`）**、用户手动 | `networksetup -getdnsservers "Wi-Fi"`；发现为公网 IP 立即 `networksetup -setdnsservers "Wi-Fi" "empty"` 修复并复验 |
+| 2 | 系统代理绕过域名 | 含 `*.fabu.ai` | FlClash 重开系统代理时按 plist `networkProps.bypassDomain` 覆盖 | `networksetup -getproxybypassdomains "Wi-Fi"`；缺则保留原列表追加 |
+| 3 | 订阅兼容五件套 | 全部注入 | 上游订阅同步/刷新；**FlClash 订阅 `auto_update=1`（见状态位 6）每 24h 自动拉取** | `patch_vpn_rule.py --check`；`=1` 时注入并复检 |
+| 4 | TUN 路由排除 | 到内网走 `en0` | 订阅被覆盖后未重载 | `route -n get 192.168.3.168 \| grep interface` |
+| 5 | 内网 DNS 存活 | `192.168.3.200` 可解析（`192.168.10.200` 曾故障，仅备用） | 服务器自身故障 | `dig +short @192.168.3.200 ones.fabu.ai` |
+| 6 | 订阅自动更新开关 | 全部为 `0`（由本任务兜底） | 用户添加/编辑订阅时被 FlClash 默认勾选 | `sqlite3 "/Users/wa/Library/Application Support/com.follow.clash/database.sqlite" "SELECT id,label,auto_update FROM profiles;"`；发现 `=1` **只提醒用户去 FlClash GUI 关闭，禁止直接写该数据库**（运行中写入会被内存态回写覆盖） |
 
 ```bash
 # A. 端到端探测：内网验证网关是否可达
@@ -52,7 +63,7 @@ dig +short @127.0.0.1 -p 23453 ones.fabu.ai
 route -n get 192.168.3.168 | grep interface
 ```
 
-分流表（结合 `--check` 结果判定，只修对应层）：
+分流表（结合状态位判定，只修对应层）：
 
 | 现象 | 判定 | 动作 |
 |---|---|---|
@@ -60,10 +71,17 @@ route -n get 192.168.3.168 | grep interface
 | `--check=0`，但 B 返回 `198.18.x.x` 或 C 走 `utun*` | 配置已兼容，运行时未重载 | **不要重复注入**，只提醒用户在 FlClash 重选配置卡片（或重开 FlClash） |
 | `--check=0`、B/C 均正常，但 A 探测不通 | 配置与路由正常，内网认证/网关问题 | **不要动任何配置**，提示用户手动完成内网验证登录 |
 
+### 分层验收与人话汇报
+
+- 分层通过表（自底向上，坏哪层修哪层，禁止跳层下结论）：链路（`curl --noproxy "*" http://192.168.3.168/`）→ 解析（系统 `dig ones.fabu.ai`）→ 代理/路由（状态位 2/4）→ 认证（网关 200）。每层留证据。
+- 命令行 `curl 200` 只是诊断通过，**最终验收以用户浏览器为准**：汇报末尾固定提醒「浏览器请用无痕窗口复核；若命令行通而浏览器不通，排查浏览器缓存与『安全 DNS』设置」。
+- 汇报第一行必须是 `[OK] …` 或 `[故障] 能/不能用 + 一句话人话原因 + 用户需做的一个动作`；TUN（虚拟网卡抓包）/fake-ip（VPN 假 IP）/直连等黑话首次出现带括号解释。
+
 **因果红线**：
 - 「A 能通」≠「订阅兼容」：在公司物理内网里不经 VPN 也可能通，不能因此跳过 `--check`。
 - 「A 不通」≠「需要注入」：可能是认证过期、VPN 未连接、节点故障，注入解决不了。
 - 注入唯一能修的是「订阅更新覆盖兼容项」，这件事只由 `--check` 退出码判定。
+- **两条独立破坏线，分开修**：①订阅被覆盖（状态位 3/6，订阅自动更新或手动刷新导致）；②系统 DNS 被写坏（状态位 1，FlClash 每次启动/开 TUN 都会发生，**与订阅是否自动更新无关**）。
 
 ## 正确顺序（重要）
 

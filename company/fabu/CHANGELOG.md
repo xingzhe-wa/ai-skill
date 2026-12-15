@@ -98,3 +98,9 @@
 - **仓根统一自举/更新/同步引擎**：新增 `manifest.json` + `scripts/ai_skill.py`（纯 stdlib，附 5 场景隔离沙箱回归单测 `scripts/tests/test_ai_skill.py`），自动以 HTTPS 浅克隆并更新 `mattpocock/skills`（白名单 10 项）与 `obra/superpowers`，内置 Fail-Closed 白名单门禁、回滚提示与断网离线降级；
 - **飞步公司层解耦**：新增 `company/fabu/profile.json` 作为可选公司覆盖层；将 7 个跨公司个人通用自建 Skill（`browser-ops`、`novel-starmap`、`orchestrating-work`、`pull-all-repos`[已去公司路径]、`reporting-goal-progress`、`subagent-naming`、`vibehub`）迁出至根级 `personal/skills/` 并在本机 `~/.agents/skills/` 转为软链；`company/fabu/personal/` 收口为 5 个飞步强绑定 Skill；`company/fabu/sync-skills.py`（及 `~/.agents/sync-skills.py`）收口为转发至 `scripts/ai_skill.py --profile company/fabu/profile.json` 的兼容薄壳；
 - **新增选技与上下文导航助手 `ask-wuan`**：基于 `mattpocock/ask-matt` + `PHASE-BOUNDARIES.md` × `poteto-help` 适配落盘至 `pstack/skills/ask-wuan/`（`disable-model-invocation: true`，纯只读不越权），`pstack` 套件扩充至 18 项，全本机 8 个 Agent 同步体检全绿。
+
+## 2026-12-15 · adapting-vpn-subscription 新增运行时健康探测与故障分流
+
+- **新增小节「运行时健康探测与故障分流（每日自动任务必做）」**：每日自动任务先做内网验证 HTTP 探测（`http://net.fabu.ai:8887/`，HTTP 探测即算验证通过，无需凭据）+ DNS fake-ip 检查 + 路由检查，再结合 `--check` 退出码做三层故障分流（订阅被覆盖 → 注入；运行时未重载 → 只提醒重载不重复注入；认证问题 → 不动配置提示手动登录）；
+- **写入因果红线**：探测通过 ≠ 订阅兼容（物理内网假阳性）、探测不通 ≠ 需要注入（认证/节点/VPN 状态均会导致），注入唯一触发条件仍是 `--check=1`；
+- 同步更新每日定时任务「每日 VPN 订阅内网兼容检查」的 prompt 为探测 + 分流流程。

@@ -118,3 +118,11 @@
 - **验收重心转移**：磁盘 `--check` 仅为兜底诊断，运行时兼容性以状态位 7 金标准 + 实际连通判定；
 - **金标准通过**：FlClash 重启后系统 DNS 保持 DHCP（「自动设置系统 DNS」开关生效，破坏线②闭环）；
 - 每日任务 prompt 同步：状态位盘点增至 7 项（新增 g 覆写生效金标准），`--check=1` 按常态兜底处理。
+
+## 2026-12-15(晚) · adapting-vpn-subscription 通用化重构:方法论层与环境实例层分离
+
+- **背景**:原 skill 硬编码本机环境(fabu.ai/内网 DNS/FlClash 路径/端口),无法分享给同事或迁移新机/新公司;
+- **重构为两层**:①SKILL.md 只留领域不变量(三条破坏线、五件套、覆写主防线、写者竞争、分层验收、因果红线、人话汇报)全部通用语言;②环境实例层收敛至 `env.local.yaml`(本机实例,不入仓),仓内仅放 `env.example.yaml` 占位模板;
+- **适配模式元规则**:陌生环境首次运行禁止直接探测/注入,必须先跑 `scripts/detect_env.py`(自动探测网络服务/DHCP DNS/Clash GUI/订阅目录/内核 DNS 端口/fake-ip 网段)生成草稿,公司标识(主域/认证网关/代表域名与 IP)询问用户后 `--set` 注入,确认落盘后方可执行;非 Clash 系(Surge 等)明确声明不覆盖;
+- **patch_vpn_rule.py 参数化**:顶部常量区全部改为 `load_env()` 从 env 文件加载(必填 domain_suffix/intranet_dns/tun_exclude_cidrs),`--env` 可覆盖;消息文案同步变量化;
+- **验收四条全过**:①冷启动模拟(独立子代理仅读 SKILL.md,首步即走适配模式,四问全对);②零硬编码扫描(SKILL.md 0 命中,patch 脚本 0,仅剩 RFC1918 通用常量与产品特征清单);③方法论不变量完整;④本机不回归(--check 双 0,本机 env.local.yaml 已迁移)。

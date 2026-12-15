@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""把公司内网兼容配置注入 Clash/Mihomo (FlClash) 订阅 yaml。
+"""把内网兼容配置注入 Clash/Mihomo 订阅 yaml。
 
-做五件事（全部幂等，已兼容则跳过）：
-1. dns.fake-ip-filter：注入 "+.fabu.ai"，并清理旧的无效条目 "DOMAIN-SUFFIX,fabu.ai,real-ip"
-2. dns.nameserver-policy：注入 "+.fabu.ai" -> [192.168.3.200, 192.168.10.200]
-   （覆盖根域及任意层级子域名，并清理冗余的 *.fabu.ai / *.*.fabu.ai / *.*.*.fabu.ai 旧键）
+做五件事（全部幂等，已兼容则跳过；<domain_suffix> 等取值均来自环境实例层文件 env.local.yaml）：
+1. dns.fake-ip-filter：注入 "+.<domain_suffix>"，并清理旧的无效条目 "DOMAIN-SUFFIX,<domain_suffix>,real-ip"
+2. dns.nameserver-policy：注入 "+.<domain_suffix>" -> intranet_dns 列表
+   （覆盖根域及任意层级子域名，并清理冗余的 *.<d> / *.*.<d> / *.*.*.<d> 旧键）
 3. dns.direct-nameserver-follow-policy：若配置了 direct-nameserver，确保设为 true，
    避免经本地代理匹配 DIRECT 时跳过 nameserver-policy 去问公网 DNS
-4. rules 顶部：确保 "DOMAIN-SUFFIX,fabu.ai,DIRECT" 位于规则列表第一位（保留原有缩进）
-5. tun.route-exclude-address：注入内网网段 192.168.0.0/16、10.0.0.0/8、172.16.0.0/12；
+4. rules 顶部：确保 "DOMAIN-SUFFIX,<domain_suffix>,DIRECT" 位于规则列表第一位（保留原有缩进）
+5. tun.route-exclude-address：注入 tun_exclude_cidrs 内网网段；
    若订阅缺少顶层 tun: 段，则补充仅含 route-exclude-address 的 tun: 段（不强行写 enable: true）
 
 特性：
@@ -17,9 +17,11 @@
 - 修改前后均用 PyYAML (yaml.safe_load) 解析校验，绝不输出损坏的 YAML
 
 用法:
-  patch_vpn_rule.py <订阅yaml路径> [--out 输出路径] [--no-backup] [--check]
+  patch_vpn_rule.py <订阅yaml路径> [--env 环境文件] [--out 输出路径] [--no-backup] [--check]
+环境文件默认取 skill 根目录 env.local.yaml（由 detect_env.py 生成，必填项 domain_suffix/
+intranet_dns/tun_exclude_cidrs）；--env 可指定其他环境文件。
 不指定 --out 时原地修改并生成 <路径>.bak-<时间戳> 备份。
-退出码: 0 成功/已兼容, 1 (--check 时)需要注入, 2 文件不存在/格式不对, 3 注入失败。
+退出码: 0 成功/已兼容, 1 (--check 时)需要注入, 2 文件不存在/格式不对/环境文件缺失, 3 注入失败。
 """
 import argparse
 import re
@@ -34,13 +36,55 @@ except ImportError as exc:
     print(f"[error] 缺少 PyYAML 依赖（import yaml 失败）: {exc}", file=sys.stderr)
     sys.exit(2)
 
-DNS_SERVERS = ["192.168.3.200", "192.168.10.200"]
-FAKE_IP_ENTRY = "+.fabu.ai"
-FAKE_IP_LEGACY = "DOMAIN-SUFFIX,fabu.ai,real-ip"
-DIRECT_RULE = "DOMAIN-SUFFIX,fabu.ai,DIRECT"
-POLICY_KEY = "+.fabu.ai"
-LEGACY_POLICY_KEYS = ("*.fabu.ai", "*.*.fabu.ai", "*.*.*.fabu.ai")
-LAN_CIDRS = ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"]
+SCRIPT_DIR = Path(__file__).resolve().parent
+DEFAULT_ENV_PATH = SCRIPT_DIR.parent / "env.local.yaml"
+
+# 兼容参数（禁止在此硬编码任何具体环境值；由 load_env 从环境实例层文件加载后覆盖）
+DNS_SERVERS: list[str] = []
+FAKE_IP_ENTRY = ""
+FAKE_IP_LEGACY = ""
+DIRECT_RULE = ""
+POLICY_KEY = ""
+LEGACY_POLICY_KEYS: tuple[str, ...] = ()
+LAN_CIDRS: list[str] = []
+
+
+def load_env(env_path: str | None) -> Path:
+    """从环境实例层文件加载兼容参数（唯一环境取值处，缺文件即退出走适配模式）。"""
+    global DNS_SERVERS, FAKE_IP_ENTRY, FAKE_IP_LEGACY, DIRECT_RULE
+    global POLICY_KEY, LEGACY_POLICY_KEYS, LAN_CIDRS
+    path = Path(env_path).expanduser() if env_path else DEFAULT_ENV_PATH
+    if not path.is_file():
+        print(
+            f"[error] 环境文件不存在: {path}\n"
+            f"        陌生环境请先运行 scripts/detect_env.py 生成草稿并与用户确认必填项；"
+            f"或用 --env 指定环境文件。",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        print(f"[error] 环境文件格式不对（顶层应为映射）: {path}", file=sys.stderr)
+        sys.exit(2)
+    domain = data.get("domain_suffix")
+    dns = data.get("intranet_dns")
+    cidrs = data.get("tun_exclude_cidrs")
+    missing = [
+        name for name, value in (
+            ("domain_suffix", domain), ("intranet_dns", dns), ("tun_exclude_cidrs", cidrs)
+        ) if not value
+    ]
+    if missing:
+        print(f"[error] 环境文件缺少必填字段: {', '.join(missing)} ({path})", file=sys.stderr)
+        sys.exit(2)
+    DNS_SERVERS = [str(s) for s in dns]
+    LAN_CIDRS = [str(c) for c in cidrs]
+    FAKE_IP_ENTRY = f"+.{domain}"
+    FAKE_IP_LEGACY = f"DOMAIN-SUFFIX,{domain},real-ip"
+    DIRECT_RULE = f"DOMAIN-SUFFIX,{domain},DIRECT"
+    POLICY_KEY = f"+.{domain}"
+    LEGACY_POLICY_KEYS = tuple(f"{'*.' * n}{domain}" for n in (1, 2, 3))
+    return path
 
 
 def line_indent(line: str) -> int:
@@ -250,11 +294,11 @@ def patch_fake_ip_filter(lines: list[str], data: dict, changed: list[str]) -> li
         lines[k_start + 1:k_end] = kept
 
     if has_legacy and not has_new:
-        changed.append("fake-ip-filter 旧写法迁移为 +.fabu.ai")
+        changed.append(f"fake-ip-filter 旧写法迁移为 {FAKE_IP_ENTRY}")
     elif has_legacy and has_new:
-        changed.append("fake-ip-filter 清理旧写法 DOMAIN-SUFFIX,fabu.ai,real-ip")
+        changed.append(f"fake-ip-filter 清理旧写法 {FAKE_IP_LEGACY}")
     else:
-        changed.append("fake-ip-filter 注入 +.fabu.ai")
+        changed.append(f"fake-ip-filter 注入 {FAKE_IP_ENTRY}")
     return lines
 
 
@@ -282,7 +326,7 @@ def patch_nameserver_policy(lines: list[str], data: dict, changed: list[str]) ->
             " " * (ind + 2) + f"{dump_scalar_key(POLICY_KEY)}:",
         ] + [" " * (ind + 4) + f"- {s}" for s in DNS_SERVERS]
         lines[ins:ins] = block
-        changed.append("新增 nameserver-policy 段 (+.fabu.ai)")
+        changed.append(f"新增 nameserver-policy 段 ({POLICY_KEY})")
         return lines
 
     k_start, k_end, is_flow, k_ind = cspan
@@ -337,9 +381,9 @@ def patch_nameserver_policy(lines: list[str], data: dict, changed: list[str]) ->
         lines[k_start + 1:k_end] = new_body
 
     if has_legacy_keys:
-        changed.append("nameserver-policy 升级为 +.fabu.ai 并清理旧分级键")
+        changed.append(f"nameserver-policy 升级为 {POLICY_KEY} 并清理旧分级键")
     else:
-        changed.append("nameserver-policy 补充 +.fabu.ai")
+        changed.append(f"nameserver-policy 补充 {POLICY_KEY}")
     return lines
 
 
@@ -405,9 +449,9 @@ def patch_rules_top(lines: list[str], data: dict, changed: list[str]) -> list[st
         lines.insert(insert_pos, rule_line)
 
     if DIRECT_RULE in rules_data:
-        changed.append("将 rules 中的 fabu.ai DIRECT 移至顶部")
+        changed.append(f"将 rules 中的 {DIRECT_RULE} 移至顶部")
     else:
-        changed.append("rules 顶部插入 fabu.ai DIRECT")
+        changed.append(f"rules 顶部插入 {DIRECT_RULE}")
     return lines
 
 
@@ -481,10 +525,13 @@ def patch(text: str) -> tuple[str, list[str]]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("target")
+    ap.add_argument("--env", default=None, help="环境实例层文件（默认 skill 根目录 env.local.yaml）")
     ap.add_argument("--out", default=None)
     ap.add_argument("--no-backup", action="store_true")
     ap.add_argument("--check", action="store_true", help="只报告是否已兼容，不修改")
     args = ap.parse_args()
+
+    load_env(args.env)
 
     path = Path(args.target).expanduser()
     if not path.is_file():
@@ -502,11 +549,11 @@ def main() -> int:
         if changed:
             print(f"[need-patch] 缺少/待修复: {'; '.join(changed)}")
             return 1
-        print("[ok] 已包含公司内网兼容配置，无需修改")
+        print("[ok] 已包含内网兼容配置，无需修改")
         return 0
 
     if not changed:
-        print("[ok] 无需修改，配置已兼容公司内网")
+        print("[ok] 无需修改，配置已兼容内网")
         return 0
 
     out = Path(args.out).expanduser() if args.out else path

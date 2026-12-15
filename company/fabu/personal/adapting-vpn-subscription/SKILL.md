@@ -1,6 +1,6 @@
 ---
 name: adapting-vpn-subscription
-description: 把新的 VPN/Clash 订阅配置自动适配公司内网（飞步 fabu.ai）：注入 fake-ip-filter、nameserver-policy、direct-nameserver-follow-policy、fabu.ai DIRECT 规则与 tun.route-exclude-address，保证订阅更新后内网域名仍可直连；每日自动任务做 6 个状态位收敛（系统 DNS/代理绕过/订阅五件套/TUN 路由/内网 DNS 存活/订阅自动更新开关）+ 内网验证 HTTP 探测（net.fabu.ai:8887）+ 分层验收。当用户更新 VPN 订阅、FlClash 配置打不开公司内网、关闭 VPN 后打不开内网、或要求适配/检查 Clash 订阅规则时使用。
+description: 把新的 VPN/Clash 订阅配置自动适配公司内网（飞步 fabu.ai）：兼容项主防线是 FlClash 覆写脚本（订阅五件套的磁盘注入仅为兜底，FlClash 每次启动都会重新拉取订阅）；每日自动任务做 7 个状态位收敛（系统 DNS/代理绕过/订阅五件套/TUN 路由/内网 DNS 存活/订阅自动更新开关/覆写脚本生效）+ 内网验证 HTTP 探测（net.fabu.ai:8887）+ 分层验收。当用户更新 VPN 订阅、FlClash 配置打不开公司内网、关闭 VPN 后打不开内网、或要求适配/检查 Clash 订阅规则时使用。
 ---
 
 # 适配 VPN 订阅到公司内网（fabu.ai 直连）
@@ -49,10 +49,35 @@ curl -s -o /dev/null -w "%{http_code}\n" --max-time 8 http://ones.fabu.ai/
 |---|---|---|---|---|
 | 1 | 系统 DNS（Wi-Fi） | 空 = 跟随 DHCP（内网 DNS `192.168.3.200/10.200`） | **FlClash `autoSetSystemDns`（每次启动/开 TUN 重写为 `223.5.5.5`）**、用户手动 | `networksetup -getdnsservers "Wi-Fi"`；发现为公网 IP 立即 `networksetup -setdnsservers "Wi-Fi" "empty"` 修复并复验 |
 | 2 | 系统代理绕过域名 | 含 `*.fabu.ai` | FlClash 重开系统代理时按 plist `networkProps.bypassDomain` 覆盖 | `networksetup -getproxybypassdomains "Wi-Fi"`；缺则保留原列表追加 |
-| 3 | 订阅兼容五件套 | 全部注入 | 上游订阅同步/刷新；**FlClash 订阅 `auto_update=1`（见状态位 6）每 24h 自动拉取** | `patch_vpn_rule.py --check`；`=1` 时注入并复检 |
+| 3 | 订阅兼容五件套（磁盘兜底） | 全部注入 | 上游订阅刷新；FlClash `auto_update`（状态位 6）每 24h 拉取；**FlClash 每次启动都会重新拉取订阅（`auto_update=0` 挡不住，2026-12-15 实证）** | `patch_vpn_rule.py --check`；`=1` 时注入并复检；运行时兼容由状态位 7 覆写保障 |
 | 4 | TUN 路由排除 | 到内网走 `en0` | 订阅被覆盖后未重载 | `route -n get 192.168.3.168 \| grep interface` |
 | 5 | 内网 DNS 存活 | `192.168.3.200` 可解析（`192.168.10.200` 曾故障，仅备用） | 服务器自身故障 | `dig +short @192.168.3.200 ones.fabu.ai` |
 | 6 | 订阅自动更新开关 | 全部为 `0`（由本任务兜底） | 用户添加/编辑订阅时被 FlClash 默认勾选 | `sqlite3 "/Users/wa/Library/Application Support/com.follow.clash/database.sqlite" "SELECT id,label,auto_update FROM profiles;"`；发现 `=1` **只提醒用户去 FlClash GUI 关闭，禁止直接写该数据库**（运行中写入会被内存态回写覆盖） |
+| 7 | FlClash 覆写脚本（兼容项主防线） | 已配置 JS 覆写且两个 profile 均启用 | 仅用户在 FlClash GUI「工具 → 覆写」添加/修改 | 运行时金标准：`dig +short @127.0.0.1 -p 23453 ones.fabu.ai` 应返回 `192.168.x.x`；返回 `198.18.x.x` = 覆写未装/未启用/内核未重载，提醒用户检查覆写并重选配置卡片 |
+
+### 覆写方案（兼容项主防线，一次性 GUI 配置）
+
+三条破坏线（2026-12-15 实证）：①订阅 `auto_update` 定时拉取（已在 GUI 关闭）；②FlClash `autoSetSystemDns` 每次启动/开 TUN 重写系统 DNS（已在 GUI 关闭，金标准通过：重启后 DNS 保持 DHCP）；③**FlClash 每次启动自动重新拉取订阅，无开关可关，磁盘注入必被冲**。因此磁盘注入（`--check`）只是兜底，**兼容项主防线是 FlClash 覆写脚本**——它在每次拉取后生成运行时配置时自动执行：
+
+FlClash → 工具 → 覆写 → 添加 → 类型「脚本(JavaScript)」，粘贴：
+
+```javascript
+function main(config) {
+  config.rules = ["DOMAIN-SUFFIX,fabu.ai,DIRECT", ...(config.rules || [])];
+  const dns = (config.dns = config.dns || {});
+  dns["fake-ip-filter"] = [...new Set([...(dns["fake-ip-filter"] || []), "+.fabu.ai"])];
+  dns["nameserver-policy"] = Object.assign({}, dns["nameserver-policy"], {
+    "+.fabu.ai": ["192.168.3.200", "192.168.10.200"]
+  });
+  dns["direct-nameserver-follow-policy"] = true;
+  const tun = (config.tun = config.tun || {});
+  tun["route-exclude-address"] = [...new Set([...(tun["route-exclude-address"] || []),
+    "192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"])];
+  return config;
+}
+```
+
+保存后对两个配置卡片都启用覆写，重选卡片生效。生效金标准：重启 FlClash 后 `dig +short @127.0.0.1 -p 23453 ones.fabu.ai` 返回 `192.168.3.168`（真实内网 IP，非 `198.18.x.x` 假 IP）。2026-12-15 用户已配置并验证有效。
 
 ```bash
 # A. 端到端探测：内网验证网关是否可达
@@ -70,6 +95,7 @@ route -n get 192.168.3.168 | grep interface
 | `--check=1` | 上游订阅更新覆盖了兼容项 | 注入 + 提醒重载（**唯一允许修改配置文件的情况**） |
 | `--check=0`，但 B 返回 `198.18.x.x` 或 C 走 `utun*` | 配置已兼容，运行时未重载 | **不要重复注入**，只提醒用户在 FlClash 重选配置卡片（或重开 FlClash） |
 | `--check=0`、B/C 均正常，但 A 探测不通 | 配置与路由正常，内网认证/网关问题 | **不要动任何配置**，提示用户手动完成内网验证登录 |
+| d2/B 返回 `198.18.x.x` 且 `--check=0` | 内核未重载，或覆写未配置/未启用 | 提醒用户检查 FlClash「工具 → 覆写」并在配置卡片启用后重选生效；磁盘注入照常兜底 |
 
 ### 分层验收与人话汇报
 
@@ -82,6 +108,7 @@ route -n get 192.168.3.168 | grep interface
 - 「A 不通」≠「需要注入」：可能是认证过期、VPN 未连接、节点故障，注入解决不了。
 - 注入唯一能修的是「订阅更新覆盖兼容项」，这件事只由 `--check` 退出码判定。
 - **两条独立破坏线，分开修**：①订阅被覆盖（状态位 3/6，订阅自动更新或手动刷新导致）；②系统 DNS 被写坏（状态位 1，FlClash 每次启动/开 TUN 都会发生，**与订阅是否自动更新无关**）。
+- **验收重心在运行时不在磁盘**：FlClash 启动即拉取订阅使磁盘 `--check=1` 成为常态（兜底注入即可），真正判定兼容性的是状态位 7 的运行时金标准（d2 返回真实内网 IP）与实际连通。
 
 ## 正确顺序（重要）
 

@@ -110,3 +110,11 @@
 - **背景实锤两条独立破坏线**：① FlClash NCloud 订阅 `auto_update=1`（database.sqlite 实证）每 24h 自动拉取覆盖兼容项，与用户以为的「未开自动更新」不符；② FlClash `autoSetSystemDns=true` 每次启动/开 TUN 把系统 DNS 重写为 223.5.5.5（公网，解析不了内网域名），与订阅更新无关——用户「关 VPN 后打不开内网」的直接原因。
 - **SKILL.md 新增/改造「全状态位收敛与分层验收」**：6 个状态位（系统 DNS/代理绕过域名/订阅五件套/TUN 路由排除/内网 DNS 存活/订阅 auto_update 开关）含期望值与写者；系统 DNS 漂移自动修复（setdnsservers empty）；auto_update 只读提醒、禁止写运行中应用的数据库；分层验收表（链路→解析→代理→认证）；人话汇报规范（第一行给结论+一个动作，黑话带括号解释）；命令行通过只算诊断、最终验收以用户浏览器为准。
 - **每日定时任务 prompt 同步重写**：状态位盘点→订阅检查→故障分流→分层验收四段式。
+
+## 2026-12-15(傍晚) · adapting-vpn-subscription 确立覆写主防线与第三条破坏线
+
+- **实锤第三条破坏线**：FlClash 每次启动都会自动重新拉取订阅（`auto_update=0` 挡不住；14:25/14:28 两次重写实证），磁盘注入必被冲——`--check=1` 从此属常态，磁盘注入降级为兜底；
+- **兼容项主防线迁移至 FlClash 覆写脚本**：SKILL.md 新增状态位 7（覆写脚本生效）与「覆写方案」小节（JS 脚本全文：rules 顶部 DIRECT / fake-ip-filter / nameserver-policy / direct-nameserver-follow-policy / tun.route-exclude-address；GUI 路径「工具 → 覆写」；生效金标准 = 重启 FlClash 后本地 23453 DNS 对 ones.fabu.ai 返回真实内网 IP）；2026-12-15 用户已在 FlClash GUI 配置并验证有效；
+- **验收重心转移**：磁盘 `--check` 仅为兜底诊断，运行时兼容性以状态位 7 金标准 + 实际连通判定；
+- **金标准通过**：FlClash 重启后系统 DNS 保持 DHCP（「自动设置系统 DNS」开关生效，破坏线②闭环）；
+- 每日任务 prompt 同步：状态位盘点增至 7 项（新增 g 覆写生效金标准），`--check=1` 按常态兜底处理。

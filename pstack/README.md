@@ -16,7 +16,7 @@ pstack/
 ├── scripts/
 │   └── install_pstack.py                    # 零依赖独立同步脚本（仅同步 pstack 19 项；全量推荐根级 scripts/ai_skill.py）
 └── skills/                                  # 19 个顶层 Skill（经脚本软链分发至各 Agent，均设 disable-model-invocation: true）
-    ├── wuan-mode/                           # 个人薄总控路由器（v2：4 条红线 + 3 档分流 + 5 铁律 + 5 阶段单跳路由）
+    ├── wuan-mode/                           # 个人薄总控路由器（v2：4 条红线 + 双维门禁 3 档分流 + 5 铁律 + 5 阶段路由）
     │   ├── SKILL.md
     │   ├── worker.md                        # 子代理执行契约（去自动提交/去越权）
     │   ├── references/
@@ -27,7 +27,7 @@ pstack/
     ├── bro/                                 # 沟通降噪：把上一条回复去黑话转大白话
     ├── in-your-own-words/                   # 先对齐目标：大白话复述目标与真问题，模糊即反追问
     ├── reframe/                             # 敢提狠要求：词穷学专业术语 + 邻域类比边界 + 重写高密度需求
-    ├── sharpen/                             # 把需求打磨得更深（不扩大范围）
+    ├── sharpen/                             # 把需求打磨得更深（独立只改写 / wuan-mode 内联补判据）
     ├── figure-it-out/                       # 少给步骤多给目标：自主定判据/立基线/假设循环/留审计轨迹
     ├── why/                                 # 从 git/PR 历史取证回答「为什么这样设计」
     ├── architect/                           # 跨边界写代码前先定数据结构、类型与模块形态
@@ -44,7 +44,7 @@ pstack/
 
 ## 与上游 `pstack` 的关键改造（安全覆写）
 
-1. **薄总控单跳收敛（v2）**：上游 60 个 Skill 平铺会撑爆上下文；v2 仅暴露 17 个显式命令入口（全设 `disable-model-invocation: true`，平时零自动触发噪音），`wuan-mode` 仅保留 `SKILL.md` + `worker.md` + 按需 `multi-agent-adapter.md` + 4 个无原子替代的特种剧本，通用流程交由 5 阶段单跳路由（兼容按白名单接入的第三方 `mattpocock/skills`，未安装时自带 1 句话本地降级）。
+1. **薄总控单跳收敛（v2）**：上游 60 个 Skill 平铺会撑爆上下文；v2 仅暴露 19 个显式命令入口（全设 `disable-model-invocation: true`，平时零自动触发噪音），`wuan-mode` 仅保留 `SKILL.md` + `worker.md` + 按需 `multi-agent-adapter.md` + 4 个无原子替代的特种剧本，通用流程交由 5 阶段单跳路由（兼容按白名单接入的第三方 `mattpocock/skills`，未安装时自带 1 句话本地降级）。
 2. **宿主全局红线最高优先级**：
    - **禁止自动 `git commit` / `git push` / 合并发布分支**：覆盖上游自动提交与合入逻辑，验证通过的 diff 一律留在工作区等人工确认。
    - **显式接管与屏蔽冲突流程**：激活 `/wuan-mode` 时自动屏蔽同职能的 `superpowers` 流程（如 `brainstorming`/`systematic-debugging`/`writing-plans`/`test-driven-development`/`finishing-a-development-branch`），避免双套流程打架。
@@ -54,7 +54,7 @@ pstack/
 
 ## 换电脑 / 入职新企业：一键初始化指南
 
-本套件**零公司耦合、零外部依赖（仅需 Python 3）**，克隆到任意目录即可在 10 秒内把 17 个 Skill 铺平到新机器上全部已安装的 Agent（`Claude Code / Codex / Cursor / Antigravity / zcode / dsh / magpie / cc-switch / ~/.agents/skills`）。
+本套件**零公司耦合、零外部依赖（仅需 Python 3）**，克隆到任意目录即可在 10 秒内把 19 个 Skill 铺平到新机器上全部已安装的 Agent（`Claude Code / Codex / Cursor / Antigravity / zcode / dsh / magpie / cc-switch / ~/.agents/skills`）。
 
 ### 方式 A：直接运行一键同步脚本（推荐）
 

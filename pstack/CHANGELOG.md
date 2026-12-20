@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 (v2.3.0)
+
+- 优化 `wuan-mode` 需求颗粒度评估精度并打通 `sharpen` 总控内联串联链路（经 14 组隔离对照实验验证）：
+  - `pstack/skills/wuan-mode/SKILL.md`：新增「前筛颗粒度（缺判据先内联 `/sharpen`）」与「读码后动态升档（牵动 ≥2 模块共享契约或含不变量约束注释即从 ① 升入 ②）」，落实「分歧门控直通」与「均衡门槛」策略，并在 ②/③ 档推荐链补全 `/sharpen` 与 `/figure-it-out`；
+  - `pstack/skills/sharpen/SKILL.md`：移除触发排他句，拆分「独立调用 `/sharpen`（只改写不执行）」与「总控内联（经 `/wuan-mode` 补齐 4 要素与客观判据后交回总控推进）」双模式契约，消除路由死锁；
+  - 同步校准 `pstack/skills/ask-wuan/SKILL.md` 与 `pstack/README.md` 引用口径，保持 `wuan-mode` 薄总控体积受控。
+
 ## 2026-12-14 (v2.2.0)
 
 - 新增跨所有工作机（独占 Mac / 共享账号开发机 / 新公司新机）的**零参数自更新闭环**：

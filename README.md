@@ -4,7 +4,7 @@
 
 ## 一、换电脑 / 换公司一键无缝自举
 
-统一引擎 [`scripts/ai_skill.py`](scripts/ai_skill.py) 依据声明式清单 [`manifest.json`](manifest.json) 自动以 HTTPS 浅克隆外部源（`mattpocock/skills` 白名单 10 项 + `obra/superpowers`）、执行 Fail-Closed 白名单校验，并将仓内跨公司通用套件（`pstack/skills/` 19 项 + `personal/skills/` 7 项）软链到本机全部已装 Agent：
+统一引擎 [`scripts/ai_skill.py`](scripts/ai_skill.py) 依据声明式清单 [`manifest.json`](manifest.json) 自动以 HTTPS 浅克隆外部源（`mattpocock/skills` 白名单 10 项 + `obra/superpowers`）、执行 Fail-Closed 白名单校验，并将仓内跨公司通用套件（`pstack/skills/` 19 项 + `personal/skills/` 8 项）软链到本机全部已装 Agent：
 
 ```bash
 git clone https://github.com/xingzhe-wa/ai-skill.git
@@ -69,14 +69,16 @@ ai-skill/
 ├── manifest.json                 # 声明式外部源清单（本地层 + runtime 自动拉取源 + reference 巡检源）
 ├── scripts/
 │   ├── ai_skill.py               # 统一自举/更新/同步/体检引擎（纯 Python 3 标准库）
+│   ├── verify/doctor_portability.py # 跨平台便携性 Doctor（10 条事故映射规则 + 链接探针）
 │   └── tests/test_ai_skill.py    # T1–T9 隔离沙箱端到端回归测试
-├── personal/skills/              # 跨公司个人通用自建 Skill（7 个，随单仓默认自举带走）
+├── personal/skills/              # 跨公司个人通用自建 Skill（8 个，随单仓默认自举带走）
 │   ├── browser-ops/              # 浏览器子代理操控提效规则
 │   ├── novel-starmap/            # 故事/剧本结构可视化 HTML 星图
 │   ├── orchestrating-work/       # 多步任务编排、子代理派发与阶段自检
 │   ├── pull-all-repos/           # 递归批量 git pull 指定目录下全部仓库
 │   ├── reporting-goal-progress/  # 长任务/自治目标阶段进度汇报
 │   ├── subagent-naming/          # 并行子代理命名规范
+│   ├── verify-ai-skill/          # 本仓跨平台验收（活功能地图 + Doctor + 平台期望矩阵）
 │   └── vibehub/                  # Vibe Coding 准确术语识别与对照
 ├── pstack/                       # 多 Agent 工程化迭代薄总控套件（19 项，全部 disable-model-invocation: true）
 │   ├── skills/wuan-mode/         # 薄总控路由器（4 红线 + 3 档分流 + 5 铁律 + 5 阶段路由）

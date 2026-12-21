@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21 (v2.5.0)
+
+- 新增**本仓跨平台验收 Skill** `personal/skills/verify-ai-skill/`（/create-verification-skill 落地），把 Windows 首启事故与对抗审查发现固化为可重复检查，防 Mac 维护时重蹈覆辙：
+  - `scripts/verify/doctor_portability.py`：10 条静态规则（R1 pwd try-import / R2 UTF-8 reconfigure / R3 HOME 兜底 / R4 junction 感知 / R5 安装模式大小写敏感红线 / R6 测试 env 白名单 / R7 沙箱不入仓 / R8 T9 劫持防线 / R9 junction 感知断言 / R10 main 走 _env_home），每条注释标注事故源；`--probe-links` 加做链接形态往返与悬空链探针；自身同样强制 UTF-8 输出；
+  - `verify-ai-skill/features/` 活功能地图：索引 + 5 个核心功能卡（bootstrap 首启 / sync 幂等铺链 / fail-closed 白名单 / self-update 回执驱动 / install-mode 判定），SKILL.md 含**平台期望矩阵**（Mac/Windows 各维度期望对照）与验收流程（Doctor → T1–T9 → 证据落盘 → Cleanup）；
+  - 验证：Windows 机端到端自证——Doctor 12/12 PASS、T1–T9 6过1跳(T9 预期 skip)、负向对照实证 Doctor 能抓住注入的 R5 违规（注入实验写坏引擎文件的事故与 git restore 处置已记入 Gotchas）；Mac 侧 7/7 待主力机下次维护实跑（已在证据 summary 标注）；
+  - `personal/skills/` 顶层 7→8 项，README 同步；`.verify-evidence/` 入 gitignore（验收证据只留本地）。
+
 ## 2026-12-21 (v2.4.0)
 
 - `scripts/ai_skill.py` 完成 **Windows 原生兼容**，首次在 Windows 工作机（无管理员权限、无符号链接特权）跑通全链路同步：

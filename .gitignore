@@ -1,6 +1,7 @@
 # 系统与工具本地产物
 .idea
 .DS_Store
+__pycache__/
 
 # demos/yuque-comment 本地私有说明（不入库）
 !/demos/yuque-comment/IDEA.md

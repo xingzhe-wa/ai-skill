@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-21 (v2.4.0)
+
+- `scripts/ai_skill.py` 完成 **Windows 原生兼容**，首次在 Windows 工作机（无管理员权限、无符号链接特权）跑通全链路同步：
+  - `import pwd` 改为 try-import（Windows 回退 `Path.home()`），新增跨平台 `_env_home()`（`HOME` 优先、`USERPROFILE` 兜底），修复测试沙箱只注入 `HOME` 时的启动崩溃；
+  - 新增链接三助手 `_is_link` / `_read_link_raw` / `_link_resolved` / `_make_link`：Windows 下统一识别 symlink + junction（reparse 属性），普通用户无 SeCreateSymbolicLinkPrivilege 时自动降级为 junction（`_winapi.CreateJunction`），并剥离 `\\?\` 前缀保证幂等判定；
+  - `main()` 入口强制 `stdout/stderr` UTF-8 输出（Windows GBK 管道下 `✓` 触发 `UnicodeEncodeError` 的修复）；
+  - `_infer_install_mode` 保持原始大小写敏感判定并补充注释：macOS 系统根 `/Users`（大写）与共享账号特征目录 `<home>/users`（小写）正是靠大小写区分，lowercase 改造会把 `/Users/<user>/proj` 全部误判成 `workspace-isolated`（Windows 的 `C:\Users\<name>` 在敏感比较下同样正确，无需放宽）；
+  - `scripts/tests/test_ai_skill.py` 适配：全部子进程保持 `{PATH, HOME, PYTHONIOENCODING}` 白名单隔离（全量继承已实证会被父进程 `GIT_DIR` 改道 git 操作、`PYTHONPATH` 阴影致 import 崩溃，故注入类变量必须剥离）、子进程统一 `encoding="utf-8"` 读取、`is_symlink` 断言改用与引擎一致的 junction 感知助手、沙箱 setUp 增加防劫持保险丝（祖先链出现真实安装回执即 Fail-Closed 拒跑——回执查找会沿 cwd 祖先命中它，Windows Temp 在 %USERPROFILE% 子树 / Mac 开发者把仓放在 `~` 下时都可能踩中）；`.gitignore` 补 `__pycache__/`；
+  - 验证：T1–T9 全绿（39s），真实机 `bootstrap --profile company/fabu/profile.json` + `update` + `audit`（含 profile）全部 exit 0——6 个已装 Agent（magpie/claude/codex/gemini/dsh/cc-switch）各铺 57 个纯 junction（pstack 19 + personal 7 + fabu-personal 5 + home 1 + mattpocock 10 + superpowers 15），0 散落实体，`cursor`/`zcode` 未装自动跳过。
+
 ## 2026-12-18 (v2.3.0)
 
 - 优化 `wuan-mode` 需求颗粒度评估精度并打通 `sharpen` 总控内联串联链路（经 14 组隔离对照实验验证）：

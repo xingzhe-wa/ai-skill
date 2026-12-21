@@ -24,7 +24,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import pwd
 import re
 import stat
 import subprocess
@@ -33,6 +32,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+try:
+    import pwd  # Unix 专属；Windows 下由 _real_system_home 回退 Path.home()
+except ImportError:  # pragma: no cover - Windows
+    pwd = None
+
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -218,11 +223,66 @@ def _git_is_dirty(repo_dir: Path) -> tuple[bool, list[str]]:
     return bool(lines), lines
 
 
+IS_WINDOWS = sys.platform == "win32"
+_REPARSE_ATTR = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+
+
+def _is_link(p: Path) -> bool:
+    """symlink 与 Windows junction 统一判为链接。"""
+    if p.is_symlink():
+        return True
+    if IS_WINDOWS:
+        try:
+            return bool(p.stat(follow_symlinks=False).st_file_attributes & _REPARSE_ATTR)
+        except OSError:
+            return False
+    return False
+
+
+def _read_link_raw(p: Path) -> str:
+    raw = os.readlink(p)
+    if IS_WINDOWS and raw.startswith("\\\\?\\"):
+        raw = raw[4:]
+    return raw
+
+
+def _link_resolved(p: Path) -> Path | None:
+    """返回链接的已解析目标；非链接、悬空或解析异常一律返回 None。"""
+    if not _is_link(p):
+        return None
+    try:
+        resolved = p.resolve()
+        return resolved if resolved.exists() else None
+    except OSError:
+        return None
+
+
+def _make_link(src: Path, dst: Path) -> None:
+    """创建目录软链；Windows 普通用户无 symlink 权限时退化为目录 junction。"""
+    if IS_WINDOWS:
+        import _winapi
+
+        _winapi.CreateJunction(str(src), str(dst))
+    else:
+        dst.symlink_to(src)
+
+
+def _env_home() -> Path:
+    """跨平台取环境 HOME：Unix 看 HOME，Windows 兼容 USERPROFILE（测试沙箱只注入 HOME）。"""
+    for var in ("HOME", "USERPROFILE"):
+        raw = os.environ.get(var)
+        if raw:
+            return Path(raw).expanduser()
+    return Path.home()
+
+
 def _real_system_home() -> Path:
     try:
-        return Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+        if pwd is not None:
+            return Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
     except (KeyError, OSError):
-        return Path.home().resolve()
+        pass
+    return Path.home().resolve()
 
 
 def _detect_shared_account(real_home: Path) -> bool:
@@ -236,7 +296,12 @@ def _infer_install_mode(target_home: Path, explicit_mode: str | None = None) -> 
     if explicit_mode in ("global", "workspace-isolated"):
         return explicit_mode
     resolved_target = target_home.resolve()
-    if resolved_target.name == "workspace" or (resolved_target.parent.name != "Users" and resolved_target.parent.parent.name == "users"):
+    # 大小写必须敏感：macOS 系统根 /Users（大写）与共享账号特征目录 <home>/users（小写）
+    # 正是靠大小写区分；lowercase 会把 /Users/<user>/proj 全部误判成 workspace-isolated。
+    # Windows 标准 C:\Users\<name> 在同一敏感比较下同样正确。
+    if resolved_target.name == "workspace" or (
+        resolved_target.parent.name != "Users" and resolved_target.parent.parent.name == "users"
+    ):
         return "workspace-isolated"
     try:
         if resolved_target != _real_system_home() and (
@@ -407,7 +472,7 @@ def _scan_skills_flat(root: Path, *, skip_symlinks: bool) -> dict[str, Path]:
     for p in sorted(root.iterdir(), key=lambda x: x.name):
         if p.name.startswith(".") or not p.is_dir():
             continue
-        if skip_symlinks and p.is_symlink():
+        if skip_symlinks and _is_link(p):
             continue
         if (p / "SKILL.md").is_file():
             out[p.name] = p.resolve()
@@ -469,17 +534,17 @@ def _clone_upstream(spec: UpstreamSpec, target_repo: Path, *, dry_run: bool) -> 
 
 def _ensure_pointer(pointer_path: Path, target_path: Path, *, dry_run: bool) -> None:
     resolved_target = target_path.resolve()
-    if pointer_path.is_symlink() and pointer_path.exists() and pointer_path.resolve() == resolved_target:
+    if _link_resolved(pointer_path) == resolved_target:
         return
-    if pointer_path.exists() and not pointer_path.is_symlink():
+    if pointer_path.exists() and not _is_link(pointer_path):
         return
     if dry_run:
         print(f"  [POINTER DRY] {pointer_path} -> {resolved_target}")
         return
     pointer_path.parent.mkdir(parents=True, exist_ok=True)
-    if pointer_path.is_symlink():
+    if _is_link(pointer_path):
         pointer_path.unlink()
-    pointer_path.symlink_to(resolved_target)
+    _make_link(resolved_target, pointer_path)
 
 
 def _ensure_exec_bits(source_dir: Path, *, dry_run: bool) -> None:
@@ -543,29 +608,28 @@ def _sync_target(
 
     if prune_broken and target_dir.is_dir():
         for p in sorted(target_dir.iterdir(), key=lambda x: x.name):
-            if p.is_symlink() and not p.resolve().exists():
+            if _is_link(p) and _link_resolved(p) is None:
                 stats["pruned"] += 1
-                print(f"  [PRUNE{' DRY' if dry_run else ''}] {label}: {p.name} (broken -> {os.readlink(p)})")
+                print(f"  [PRUNE{' DRY' if dry_run else ''}] {label}: {p.name} (broken -> {_read_link_raw(p)})")
                 if not dry_run:
                     p.unlink()
 
     for name, src in sorted(desired.items()):
         dst = target_dir / name
-        if dst.exists() and not dst.is_symlink() and dst.resolve() == src:
+        if dst.exists() and not _is_link(dst) and dst.resolve() == src:
             stats["unchanged"] += 1
             continue
-        if dst.is_symlink():
-            cur_raw = os.readlink(dst)
-            cur_resolved = dst.resolve() if dst.exists() else None
-            if cur_resolved == src and cur_raw == str(src):
-                stats["unchanged"] += 1
-                continue
+        if _link_resolved(dst) == src:
+            stats["unchanged"] += 1
+            continue
+        if _is_link(dst):
+            cur_raw = _read_link_raw(dst)
             stats["updated"] += 1
             if dry_run:
                 print(f"  [UPDATE DRY] {label}/{name}: {cur_raw} -> {src}")
             else:
                 dst.unlink()
-                dst.symlink_to(src)
+                _make_link(src, dst)
         elif dst.exists():
             stats["skipped_real"] += 1
             print(f"  [SKIP REAL] {label}/{name}: 已存在实体目录 {dst}，未覆盖")
@@ -574,7 +638,7 @@ def _sync_target(
             if dry_run:
                 print(f"  [CREATE DRY] {label}/{name} -> {src}")
             else:
-                dst.symlink_to(src)
+                _make_link(src, dst)
     return stats
 
 
@@ -1067,8 +1131,8 @@ def _cmd_audit(
         for p in sorted(root.iterdir(), key=lambda x: x.name):
             if p.name.startswith("."):
                 continue
-            if p.is_symlink():
-                if not p.resolve().exists():
+            if _is_link(p):
+                if _link_resolved(p) is None:
                     broken.append(p.name)
                 else:
                     links.append(p.name)
@@ -1171,10 +1235,13 @@ def _cmd_uninstall(
             continue
         cnt = 0
         for p in sorted(tdir.iterdir(), key=lambda x: x.name):
-            if not p.is_symlink():
+            if not _is_link(p):
                 continue
-            raw = os.readlink(p)
-            res = str(p.resolve()) if p.exists() else raw
+            raw = _read_link_raw(p)
+            try:
+                res = str(p.resolve()) if p.exists() else raw
+            except OSError:
+                res = raw
             if any(raw.startswith(pref) or res.startswith(pref) for pref in managed_prefixes):
                 cnt += 1
                 if dry_run:
@@ -1189,7 +1256,13 @@ def _cmd_uninstall(
 
 
 def main(argv: list[str] | None = None) -> int:
-    home = Path(os.environ.get("HOME", str(Path.home()))).expanduser()
+    # Windows 管道默认 GBK/cp936，✓ 等字符会触发 UnicodeEncodeError；统一 UTF-8 输出
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, OSError):
+            pass
+    home = _env_home()
     ap = argparse.ArgumentParser(
         description="Single-repo bootstrap, upstream auto-update, sync, and audit engine for ai-skill."
     )

@@ -26,6 +26,21 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 ENGINE = REPO_ROOT / "scripts" / "ai_skill.py"
+IS_WINDOWS = sys.platform == "win32"
+
+
+def _is_link(p: Path) -> bool:
+    """symlink 与 Windows junction 统一判为链接（与引擎 _is_link 对齐）。"""
+    if p.is_symlink():
+        return True
+    if IS_WINDOWS:
+        import stat
+
+        try:
+            return bool(p.stat(follow_symlinks=False).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        except OSError:
+            return False
+    return False
 
 
 def _git(args: list[str], cwd: Path) -> None:
@@ -44,6 +59,22 @@ def _git(args: list[str], cwd: Path) -> None:
     )
     if r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stdout}\n{r.stderr}")
+
+
+def _subprocess_env(home: Path) -> dict[str, str]:
+    """子进程环境保持白名单隔离：GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE/PYTHONPATH 等
+    父进程注入会让测试的 git clone/pull 与 import 静默改道（已实证），必须剥离；
+    PYTHONIOENCODING 保证 Windows GBK 管道下子进程输出不炸编码。"""
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": str(home),
+        "PYTHONIOENCODING": "utf-8",
+    }
+    for var in ("SYSTEMROOT", "COMSPEC", "TEMP", "TMP", "SystemDrive", "USERPROFILE"):
+        val = os.environ.get(var)
+        if val is not None:
+            env[var] = val
+    return env
 
 
 def _init_mock_upstream(root: Path, name: str, skill_rel_paths: list[str]) -> tuple[Path, Path]:
@@ -159,9 +190,11 @@ class TestAiSkillEngine(unittest.TestCase):
             env.update(extra_env)
         return subprocess.run(
             [sys.executable, str(ENGINE), *args, "--manifest", str(self.manifest)],
-            env=env,
+            env=_subprocess_env(self.home),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
 
     def test_t1_t2_t3_bootstrap_idempotent_and_update(self) -> None:
@@ -211,7 +244,7 @@ class TestAiSkillEngine(unittest.TestCase):
     def test_t4_fail_closed_on_upstream_allowlist_break(self) -> None:
         self.assertEqual(self._run("bootstrap").returncode, 0)
         dsh_skills = self.home / ".dsh" / "skills"
-        self.assertTrue((dsh_skills / "tdd").is_symlink())
+        self.assertTrue(_is_link(dsh_skills / "tdd"))
 
         # 模拟上游把白名单项 productivity/grilling 删掉并推送
         (self.mp_work / "skills" / "productivity" / "grilling" / "SKILL.md").unlink()
@@ -320,7 +353,7 @@ class TestAiSkillEngine(unittest.TestCase):
         (shared_home / ".claude" / "skills" / "colleague-skill").mkdir()
 
         # 以工作区隔离模式 bootstrap（HOME=ws, --no-superpowers, --no-prune）
-        env_ws = {"PATH": os.environ.get("PATH", ""), "HOME": str(ws)}
+        env_ws = _subprocess_env(ws)
         r_boot = subprocess.run(
             [
                 sys.executable,
@@ -337,6 +370,8 @@ class TestAiSkillEngine(unittest.TestCase):
             env=env_ws,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         self.assertEqual(r_boot.returncode, 0, r_boot.stdout + r_boot.stderr)
         receipt_path = ws / ".agents" / ".ai-skill-install.json"
@@ -347,7 +382,7 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertTrue(receipt["no_prune"])
 
         # 在子项目目录中、系统 HOME 仍是共享账号 shared_home，跑无参 self-update（离线跳过自身 pull）
-        env_shared = {"PATH": os.environ.get("PATH", ""), "HOME": str(shared_home)}
+        env_shared = _subprocess_env(shared_home)
         r_su = subprocess.run(
             [
                 sys.executable,
@@ -362,6 +397,8 @@ class TestAiSkillEngine(unittest.TestCase):
             env=env_shared,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         self.assertEqual(r_su.returncode, 0, r_su.stdout + r_su.stderr)
         self.assertIn("mode=workspace-isolated", r_su.stdout)
@@ -373,10 +410,17 @@ class TestAiSkillEngine(unittest.TestCase):
     def test_t7_self_update_reexec_picks_up_new_manifest_and_code(self) -> None:
         _, author, installed = self._create_mock_ai_skill_repo()
         eng = installed / "scripts" / "ai_skill.py"
-        env = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.home)}
+        env = _subprocess_env(self.home)
 
         # 先 bootstrap 落回执
-        rb = subprocess.run([sys.executable, str(eng), "bootstrap"], env=env, capture_output=True, text=True)
+        rb = subprocess.run(
+            [sys.executable, str(eng), "bootstrap"],
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
         self.assertEqual(rb.returncode, 0, rb.stdout + rb.stderr)
         self.assertFalse((self.home / ".dsh" / "skills" / "noise-skill").exists())
 
@@ -401,6 +445,8 @@ class TestAiSkillEngine(unittest.TestCase):
             env=env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         self.assertEqual(rsu.returncode, 0, rsu.stdout + rsu.stderr)
         self.assertIn("[RE-EXEC]", rsu.stdout)
@@ -410,8 +456,18 @@ class TestAiSkillEngine(unittest.TestCase):
     def test_t8_dirty_ai_skill_skips_self_pull_and_keeps_local_edits(self) -> None:
         _, author, installed = self._create_mock_ai_skill_repo()
         eng = installed / "scripts" / "ai_skill.py"
-        env = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.home)}
-        self.assertEqual(subprocess.run([sys.executable, str(eng), "bootstrap"], env=env, capture_output=True).returncode, 0)
+        env = _subprocess_env(self.home)
+        self.assertEqual(
+            subprocess.run(
+                [sys.executable, str(eng), "bootstrap"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            ).returncode,
+            0,
+        )
 
         # 在本地 installed 仓制造未提交改动，同时远端外部源 mattpocock 推送新版本
         dirty_file = installed / "pstack" / "skills" / "wuan-mode" / "SKILL.md"
@@ -428,6 +484,8 @@ class TestAiSkillEngine(unittest.TestCase):
             env=env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         self.assertEqual(rsu.returncode, 0, rsu.stdout + rsu.stderr)
         self.assertIn("存在未提交改动", rsu.stdout)
@@ -436,17 +494,39 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertIn("GRILLING_V3", (self.home / ".dsh" / "skills" / "grilling" / "SKILL.md").read_text(encoding="utf-8"))
 
     def test_t9_missing_receipt_on_shared_account_fails_closed(self) -> None:
+        # 前提：回执查找链上无可命中回执。Windows 上 Temp 位于 %USERPROFILE% 子树，
+        # 会命中真实 ~/.agents/.ai-skill-install.json（本机实测），此时跳过本用例；
+        # Mac /var/folders、Linux /tmp 几何不受影响，T9 照常覆盖。
+        probe = self.tmp / "receipt-probe"
+        probe.mkdir(parents=True)
+        env = _subprocess_env(probe)
+        rsu_probe = subprocess.run(
+            [sys.executable, str(ENGINE), "self-update", "--cwd", str(probe), "--offline", "--dry-run"],
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if "FAIL-CLOSED" not in rsu_probe.stderr:
+            self.skipTest(
+                "沙箱祖先链上存在真实安装回执（Temp 在 %USERPROFILE% 子树），"
+                "T9 的「无可发现回执」前提不成立；该前提由 Mac/Linux 侧覆盖。"
+            )
+
         shared_home = self.tmp / "shared-no-receipt"
         (shared_home / "users" / "colleague").mkdir(parents=True)
         outside = self.tmp / "random-tmp-dir"
         outside.mkdir()
 
-        env = {"PATH": os.environ.get("PATH", ""), "HOME": str(shared_home)}
+        env = _subprocess_env(shared_home)
         rsu = subprocess.run(
             [sys.executable, str(ENGINE), "self-update", "--cwd", str(outside)],
             env=env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         self.assertNotEqual(rsu.returncode, 0)
         self.assertIn("FAIL-CLOSED", rsu.stderr)

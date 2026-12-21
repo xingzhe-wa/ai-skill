@@ -29,6 +29,12 @@ python3 scripts/ai_skill.py check-upstream
 ```
 
 > **本机回执**：首次 `bootstrap` 会在 `<target_home>/.agents/.ai-skill-install.json` 落一份纯本地回执，记录本机的安装模式（`global` / `workspace-isolated`）、仓库路径、目标目录与同步选项；`self-update` 之后一律以回执为准，**零硬编码路径**，在共享账号开发机上也会自动隔离到个人工作区、绝不误写团队共享目录。
+>
+> **跨平台注意事项**（单套代码，Mac/Windows 通用）：
+> - Windows 无管理员权限时自动降级为 **目录 junction**（无需开发者模式）；Mac/Linux 仍为原生 symlink，行为一致；
+> - 安装模式判定**大小写敏感**：macOS 系统根 `/Users`（大写）与共享账号特征目录 `<home>/users`（小写）靠大小写区分，勿"统一"大小写；
+> - 回执查找沿 cwd **逐级向上直到文件系统根**，任何祖先层的 `.agents/.ai-skill-install.json` 都会被优先采纳——不要在仓库内或上层目录放该文件；
+> - `scripts/tests/test_ai_skill.py` 的子进程环境是白名单（`PATH/HOME/PYTHONIOENCODING` + Windows 系统变量），父进程注入 `GIT_DIR`/`PYTHONPATH` 不会污染测试；Windows 上 Temp 位于 `%USERPROFILE%` 子树时 T9 会自动 skip（前提不成立），由 Mac/Linux 侧覆盖。
 
 ## 二、目录结构
 

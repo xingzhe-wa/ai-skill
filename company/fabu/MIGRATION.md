@@ -1,5 +1,10 @@
 # 本机 Skill 权威源布局与工作站迁移清单
 
+> **Windows 新机迁移速查**（v2.4.0 起单套代码全平台通用，完整说明见仓根 README「Windows 新机 3 步上手」）：
+> 命令把 `python3` 换成 `python`、路径分隔符用 `\`，其余流程与 Mac 完全一致；
+> 无管理员权限/开发者模式也能跑（引擎自动降级 junction）；Python 任意 3.10+ 纯标准库即可；
+> 遇到 `git push` HTTP2 断连用 `git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 push` 绕过。
+
 ## 一、双层权威源（仅需维护与迁移这两处）
 
 1. **个人通用 Skill 权威源**：`~/.agents/skills/`

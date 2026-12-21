@@ -36,6 +36,31 @@ python3 scripts/ai_skill.py check-upstream
 > - 回执查找沿 cwd **逐级向上直到文件系统根**，任何祖先层的 `.agents/.ai-skill-install.json` 都会被优先采纳——不要在仓库内或上层目录放该文件；
 > - `scripts/tests/test_ai_skill.py` 的子进程环境是白名单（`PATH/HOME/PYTHONIOENCODING` + Windows 系统变量），父进程注入 `GIT_DIR`/`PYTHONPATH` 不会污染测试；Windows 上 Temp 位于 `%USERPROFILE%` 子树时 T9 会自动 skip（前提不成立），由 Mac/Linux 侧覆盖。
 
+### Windows 新机 3 步上手（无需管理员权限 / 开发者模式 / 编码设置）
+
+本次跨平台改造（v2.4.0）已把 Windows 首启的所有坑修进引擎，新机零环境配置：
+
+```powershell
+git clone https://github.com/xingzhe-wa/ai-skill.git
+cd ai-skill
+python scripts\ai_skill.py bootstrap    # 自动拉外部源 → junction 铺满全部已装 Agent → 写回执
+python scripts\ai_skill.py audit        # 体检确认（预期：0 散落实体，各 Agent 完整同步）
+```
+
+仅有的 Windows 差异（表面性，无需处理）：
+
+- 命令用 `python` 而非 `python3`（Windows 的 Python 装完就叫 `python`）；
+- 铺出来的是 **目录 junction** 而非 symlink——对 Agent 完全透明，读取行为一致；这是引擎在无 symlink 特权时的自动降级，不要手动改回 symlink；
+- 需要公司层时同样是 `python scripts\ai_skill.py bootstrap --profile company/fabu/profile.json`。
+
+备查（遇到才用，日常跳过）：
+
+| 现象 | 处置 |
+|---|---|
+| `git push` 报 `HTTP2 framing layer` / `Empty reply from server` | 网络代理层问题，一条参数绕过：`git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 push` |
+| 终端中文乱码（GBK 控制台） | 仅显示问题：先 `chcp 65001`；引擎自身输出已强制 UTF-8，不影响功能 |
+| Python 未装 | `winget install Python.Python.3.12`（引擎纯标准库，任意 Python 3.10+ 即可） |
+
 ## 二、目录结构
 
 ```text

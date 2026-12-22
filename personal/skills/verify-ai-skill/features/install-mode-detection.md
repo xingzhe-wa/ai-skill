@@ -7,20 +7,20 @@
 
 ## 用户视角到达路径（How to get to it）
 - 入口：bootstrap 输出 `[RECEIPT]` 行；回执 JSON 的 `mode` 字段；audit 的 `mode=` 行
-- 前置条件：无（纯函数，可用探针直接调用 `_infer_install_mode`）
+- 前置条件：无（支持根路径依赖倒置：`system_home=Path(...), shared_account=False` 时为纯函数，不受宿主磁盘 `~/users` 状态污染）
 
 ## 驱动与实证断言（Driving & Proof）
-1. 驱动：T6 —— 同一 HOME 树内分别以 workspace 与共享根为 HOME 各 bootstrap 一次，断言回执 `mode` 分别为 `workspace-isolated` / 隔离不污染共享目录
-2. 核心等价断言（R5 红线）：`_infer_install_mode` 对下列输入的期望输出——
-   | 输入路径 | 期望 |
+1. 驱动：T6（workspace 隔离回执）+ T10（纯函数探针）；Doctor R5 会自动用注入参数复跑下表断言
+2. 核心等价断言（R5 红线）：在 `system_home=Path("/Users/<user>")`, `shared_account=False` 注入下，`_infer_install_mode` 对下列逻辑路径的期望输出——
+   | 逻辑路径示例 | 期望 |
    |---|---|
-   | `/Users/wa`、`/Users/wa/proj` | global |
-   | `/Users/wa/workspace`、`/Users/wa/work/workspace` | workspace-isolated |
-   | `/home/wa` | global |
+   | `/Users/<user>`、`/Users/<user>/proj` | global |
+   | `/Users/<user>/workspace`、`/Users/<user>/work/workspace` | workspace-isolated |
+   | `/home/<user>` | global |
    | 任何含 `users`（小写）组件的路径 | workspace-isolated |
-   `Users`（大写，macOS 系统根）与 `users`（小写，共享账号特征）**靠大小写区分**——规则 R5 禁止在判定体内引入 `.lower()`，2026-12-21 曾因 lowercase 改造把 `/Users/wa/proj` 全部误判为隔离模式（对抗审查实证后回退）
-3. 证据保存：`<repo>/.verify-evidence/<ts>/unittest.txt`（T6 段）+ doctor R5 行
+   `Users`（大写，macOS/Windows 系统用户根）与 `users`（小写，共享账号特征）**靠大小写区分**——规则 R5 禁止在判定体内引入 `.lower()` / `.casefold()`，2026-12-21 曾因 lowercase 改造把 `/Users/<user>/proj` 全部误判为隔离模式（对抗审查实证后回退）
+3. 证据保存：`<repo>/.verify-evidence/<ts>/unittest.txt`（T6/T10 段）+ doctor R5 行
 
 ## 已知前置与踩坑（Gotchas）
-- Windows 的 `C:\Users\Mr-Wa` 在**大小写敏感比较下本就正确**（`Users` ≠ `users`），不要以"Windows 路径不区分大小写"为由再尝试 lowercase——那会同时破坏 Mac
-- 共享账号特征检测 `AI_SKILL_SHARED_ACCOUNT=1` 环境变量可强制隔离模式，仅测试与特殊环境使用
+- Windows 的 `<Drive>:\Users\<user>` 在**大小写敏感比较下本就正确**（`Users` ≠ `users`），不要以"Windows 路径不区分大小写"为由再尝试 lowercase——那会同时破坏 Mac
+- 共享账号特征检测 `AI_SKILL_SHARED_ACCOUNT=1` 或宿主机实际存在 `$USER_HOME/users` 目录均会触发 `shared_account=True`；未注入参数直接调 `_infer_install_mode` 时会读取宿主环境，探针必须显式传入 `system_home` 与 `shared_account`

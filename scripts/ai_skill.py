@@ -276,6 +276,17 @@ def _env_home() -> Path:
     return Path.home()
 
 
+def _parse_ceiling_dirs(raw: str | None = None) -> set[Path]:
+    """解析向上查找回执时的天花板目录边界（格式同 GIT_CEILING_DIRECTORIES，按 os.pathsep 分隔）。"""
+    val = os.environ.get("AI_SKILL_CEILING_DIRS", "") if raw is None else raw
+    out: set[Path] = set()
+    for item in val.split(os.pathsep):
+        item = item.strip()
+        if item:
+            out.add(Path(item).expanduser().resolve())
+    return out
+
+
 def _real_system_home() -> Path:
     try:
         if pwd is not None:
@@ -292,7 +303,13 @@ def _detect_shared_account(real_home: Path) -> bool:
     return users_dir.is_dir()
 
 
-def _infer_install_mode(target_home: Path, explicit_mode: str | None = None) -> str:
+def _infer_install_mode(
+    target_home: Path,
+    explicit_mode: str | None = None,
+    *,
+    system_home: Path | None = None,
+    shared_account: bool | None = None,
+) -> str:
     if explicit_mode in ("global", "workspace-isolated"):
         return explicit_mode
     resolved_target = target_home.resolve()
@@ -304,8 +321,14 @@ def _infer_install_mode(target_home: Path, explicit_mode: str | None = None) -> 
     ):
         return "workspace-isolated"
     try:
-        if resolved_target != _real_system_home() and (
-            _detect_shared_account(_real_system_home()) or "users" in resolved_target.parts
+        sys_home = system_home.resolve() if system_home is not None else _real_system_home()
+        is_shared = (
+            shared_account
+            if shared_account is not None
+            else _detect_shared_account(sys_home)
+        )
+        if resolved_target != sys_home and (
+            is_shared or "users" in resolved_target.parts
         ):
             return "workspace-isolated"
     except OSError:
@@ -355,11 +378,15 @@ def _write_install_receipt(
 
 
 def _discover_receipt(
-    *, explicit_receipt: Path | None, cwd: Path, env_home: Path
+    *,
+    explicit_receipt: Path | None,
+    cwd: Path,
+    env_home: Path,
+    ceiling_dirs: set[Path] | None = None,
 ) -> tuple[Path | None, dict[str, Any] | None, str | None]:
     """按确定性顺序查找本机安装回执：
       1. 显式 --receipt
-      2. 从 cwd 逐级向上查找 <dir>/.agents/.ai-skill-install.json
+      2. 从 cwd 逐级向上查找 <dir>/.agents/.ai-skill-install.json（遇 ceiling_dirs 或 Path.anchor 即止）
       3. 回落查找 env_home/.agents/.ai-skill-install.json
       4. 均未命中时 Fail-Closed（特别是检测到共享账号 <home>/users/ 时严禁盲写全局 HOME）。
     """
@@ -372,9 +399,12 @@ def _discover_receipt(
         except (OSError, json.JSONDecodeError) as exc:
             return None, None, f"[FAIL-CLOSED] 无法解析回执文件 {rp}: {exc}"
 
+    ceilings = _parse_ceiling_dirs() if ceiling_dirs is None else {p.resolve() for p in ceiling_dirs}
     cur = cwd.resolve()
     searched: list[str] = []
     for parent in (cur, *cur.parents):
+        if parent in ceilings:
+            break
         cand = parent / ".agents" / RECEIPT_FILENAME
         searched.append(str(cand))
         if cand.is_file():

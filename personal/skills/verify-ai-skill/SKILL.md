@@ -13,14 +13,15 @@ description: ai-skill 仓的跨平台活功能地图与实证验收。在 Mac �
 
 | 维度 | Mac/Linux 期望 | Windows 期望 |
 |---|---|---|
+| 逻辑锚点三层拓扑 | `$VOLUME_ANCHOR`=`/`、`$USER_HOME`=`$HOME`（在卷根下）、`$TEMP_ROOT`=`/var/folders` 或 `/tmp`（在 `$USER_HOME` 外） | `$VOLUME_ANCHOR`=`C:\` / `D:\`（`Path.anchor`，支持跨卷工作区）、`$USER_HOME`=`%USERPROFILE%`、`$TEMP_ROOT`=`%TEMP%`（在 `$USER_HOME` 子树内） |
 | 链接形态 | symlink（`p.is_symlink()` 为真） | junction（`_is_link()` 为真，`is_symlink()` 可能为 False） |
 | `_make_link` 分支 | `dst.symlink_to(src)` | `_winapi.CreateJunction`（无需特权） |
 | `_env_home()` | `HOME` | `HOME` 优先、`USERPROFILE` 兜底（测试只注入 HOME 时必须能解析） |
 | `pwd` 模块 | 存在，`_real_system_home` 走 getpwuid | ImportError → `pwd is None` → 回退 `Path.home()` |
 | stdout/stderr | UTF-8（默认） | 强制 `reconfigure(encoding="utf-8")`（GBK 控制台防 ✓ 崩溃） |
-| `_infer_install_mode` | **大小写敏感**（`/Users` ≠ `users`），改 lowercase = 破坏 Mac | 同左（`C:\Users\Mr-Wa` 在敏感比较下本就正确） |
-| 测试沙箱 | 系统 Temp（`/var/folders`/`/tmp`，与 `~` 无关） | 系统 Temp（在 `%USERPROFILE%` 子树 → T9 自动 skip，属预期） |
-| 测试子进程 env | 白名单 `{PATH, HOME, PYTHONIOENCODING}`（+Windows 系统变量），GIT_DIR/PYTHONPATH 必须被隔离 | 同左 |
+| `_infer_install_mode` | **大小写敏感**（`/Users` ≠ `users`）；支持注入 `system_home`/`shared_account` 纯函数校验 | 同左（`<Drive>:\Users\<user>` 在敏感比较下本就正确） |
+| 向上遍历天花板 | `AI_SKILL_CEILING_DIRS`（`os.pathsep` 分隔）或到达 `$VOLUME_ANCHOR` 即止 | 同左；沙箱注入 `AI_SKILL_CEILING_DIRS` 阻断 `%TEMP%` 向上穿透 `%USERPROFILE%`，**T1–T10 全绿 0 skip** |
+| 测试子进程与 `_git` env | `_subprocess_env` 与 `_git` 均走白名单（`PATH/HOME/PYTHONIOENCODING` + Windows 系统变量），`GIT_DIR`/`PYTHONPATH` 必须被隔离 | 同左 |
 | `git push` | 直推 | 遇 HTTP2 断连用 `git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 push`（仅网络备查，不是代码要求） |
 
 ## 1. Launch（启动与就绪）
@@ -28,16 +29,18 @@ description: ai-skill 仓的跨平台活功能地图与实证验收。在 Mac �
 本仓没有常驻服务；「启动」= 引擎以隔离沙箱方式完成一次完整 bootstrap。业务就绪判据**不是命令退出码 0**，而是下列全部成立：
 
 ```bash
-# 在仓库根目录执行（Mac：python3；Windows：python）
-python3 scripts/ai_skill.py bootstrap --manifest <隔离测试用 manifest>
+# Mac/Linux 隔离沙箱自举演练（严禁对真实 $USER_HOME 直接运行）
+TMP_SANDBOX=$(mktemp -d)
+HOME="$TMP_SANDBOX/home" AI_SKILL_CEILING_DIRS="$TMP_SANDBOX" \
+  python3 scripts/ai_skill.py bootstrap --manifest manifest.json --agents dsh --create-missing --offline
 ```
 
 1. 退出码 0；
-2. 沙箱 `<tmp>/home/.dsh/skills/wuan-mode/SKILL.md` 可读；
-3. `.dsh/skills/tdd` 是链接（Mac 用 `is_symlink()` 判，Windows 用 reparse 属性判，测试助手 `_is_link` 两平台统一）；
-4. 回执 `<tmp>/home/.agents/.ai-skill-install.json` 落盘且 `mode` 字段符合期望矩阵。
+2. 沙箱 `$TMP_SANDBOX/home/.dsh/skills/wuan-mode/SKILL.md` 可读；
+3. `.dsh/skills/tdd`（在线模式）或 `.dsh/skills/wuan-mode`（离线模式）是链接（Mac 用 `is_symlink()` 判，Windows 用 reparse 属性判，测试助手 `_is_link` 两平台统一）；
+4. 回执 `$TMP_SANDBOX/home/.agents/.ai-skill-install.json` 落盘且 `mode` 为 `global`（若宿主机存在 `~/users` 或 `AI_SKILL_SHARED_ACCOUNT=1` 则为 `workspace-isolated`）。
 
-**严禁对本机真实 `~/.agents` 直接跑 bootstrap 来"验收"**——那会重铺真实 Agent 目录（虽有实体保护，但会留下与会话无关的变更）。验收只碰 unittest 沙箱。
+**严禁对本机真实 `~/.agents` 直接跑 bootstrap 来"验收"**——那会重铺真实 Agent 目录（虽有实体保护，但会留下与会话无关的变更）。验收只碰隔离 `$TMP_SANDBOX` 或 unittest 沙箱。
 
 ## 2. Doctor（只读体检，30 秒拦截历史事故）
 
@@ -51,13 +54,13 @@ python3 scripts/verify/doctor_portability.py
 
 ## 3. Drive（驱动配方）
 
-### D1 全量回归（最强证据，约 40s–150s）
+### D1 全量回归（最强证据，约 4s–40s）
 
 ```bash
 python3 -m unittest scripts.tests.test_ai_skill -v
 ```
 
-- T1–T9 期望：**Mac/Linux 7/7 OK**；Windows 6 OK + T9 `skipped`（跳过理由必须含「前提不成立」，否则算失败）；
+- T1–T10 期望：**Mac/Linux 8/8 OK；Windows 8/8 OK（0 skipTest）**；
 - 任何 FAIL 先看是不是平台期望差异（对照上表），确认是真缺陷才改代码；严禁为了让绿灯改断言。
 
 ### D2 链接形态实证（Windows 语义抽查，可在 Mac 上跑探针部分）

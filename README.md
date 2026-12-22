@@ -33,8 +33,8 @@ python3 scripts/ai_skill.py check-upstream
 > **跨平台注意事项**（单套代码，Mac/Windows 通用）：
 > - Windows 无管理员权限时自动降级为 **目录 junction**（无需开发者模式）；Mac/Linux 仍为原生 symlink，行为一致；
 > - 安装模式判定**大小写敏感**：macOS 系统根 `/Users`（大写）与共享账号特征目录 `<home>/users`（小写）靠大小写区分，勿"统一"大小写；
-> - 回执查找沿 cwd **逐级向上直到文件系统根**，任何祖先层的 `.agents/.ai-skill-install.json` 都会被优先采纳——不要在仓库内或上层目录放该文件；
-> - `scripts/tests/test_ai_skill.py` 的子进程环境是白名单（`PATH/HOME/PYTHONIOENCODING` + Windows 系统变量），父进程注入 `GIT_DIR`/`PYTHONPATH` 不会污染测试；Windows 上 Temp 位于 `%USERPROFILE%` 子树时 T9 会自动 skip（前提不成立），由 Mac/Linux 侧覆盖。
+> - 回执查找沿 cwd 逐级向上直到卷根（`Path.anchor`，如 Mac `/` 或 Windows 盘符根），或遇 `AI_SKILL_CEILING_DIRS`（`os.pathsep` 分隔）即止；跨盘符工作区会自动回落 `$USER_HOME` 回执，不要在仓库内或上层目录放 `.agents/.ai-skill-install.json`；
+> - `scripts/tests/test_ai_skill.py` 的引擎子进程与 `_git` 夹具均保持环境变量白名单（`PATH/HOME/PYTHONIOENCODING` + Windows 系统变量）并注入 `AI_SKILL_CEILING_DIRS` 天花板，父进程注入 `GIT_DIR`/`PYTHONPATH` 不会污染测试，T1–T10 在 Mac/Windows 全平台全绿无跳过。
 
 ### Windows 新机 3 步上手（无需管理员权限 / 开发者模式 / 编码设置）
 
@@ -69,8 +69,8 @@ ai-skill/
 ├── manifest.json                 # 声明式外部源清单（本地层 + runtime 自动拉取源 + reference 巡检源）
 ├── scripts/
 │   ├── ai_skill.py               # 统一自举/更新/同步/体检引擎（纯 Python 3 标准库）
-│   ├── verify/doctor_portability.py # 跨平台便携性 Doctor（10 条事故映射规则 + 链接探针）
-│   └── tests/test_ai_skill.py    # T1–T9 隔离沙箱端到端回归测试
+│   ├── verify/doctor_portability.py # 跨平台便携性 Doctor（10 条 AST/行为规则 + 链接探针）
+│   └── tests/test_ai_skill.py    # T1–T10 隔离沙箱端到端回归测试
 ├── personal/skills/              # 跨公司个人通用自建 Skill（8 个，随单仓默认自举带走）
 │   ├── browser-ops/              # 浏览器子代理操控提效规则
 │   ├── novel-starmap/            # 故事/剧本结构可视化 HTML 星图

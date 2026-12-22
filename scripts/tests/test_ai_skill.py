@@ -44,32 +44,43 @@ def _is_link(p: Path) -> bool:
 
 
 def _git(args: list[str], cwd: Path) -> None:
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "GIT_AUTHOR_NAME": "test",
+        "GIT_AUTHOR_EMAIL": "test@example.com",
+        "GIT_COMMITTER_NAME": "test",
+        "GIT_COMMITTER_EMAIL": "test@example.com",
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+    for var in ("SYSTEMROOT", "COMSPEC", "TEMP", "TMP", "SystemDrive", "USERPROFILE", "HOME"):
+        val = os.environ.get(var)
+        if val is not None:
+            env[var] = val
     r = subprocess.run(
         ["git", *args],
         cwd=str(cwd),
         capture_output=True,
         text=True,
-        env={
-            **os.environ,
-            "GIT_AUTHOR_NAME": "test",
-            "GIT_AUTHOR_EMAIL": "test@example.com",
-            "GIT_COMMITTER_NAME": "test",
-            "GIT_COMMITTER_EMAIL": "test@example.com",
-        },
+        encoding="utf-8",
+        errors="replace",
+        env=env,
     )
     if r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stdout}\n{r.stderr}")
 
 
-def _subprocess_env(home: Path) -> dict[str, str]:
+def _subprocess_env(home: Path, *, ceiling_dirs: list[Path] | None = None) -> dict[str, str]:
     """子进程环境保持白名单隔离：GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE/PYTHONPATH 等
     父进程注入会让测试的 git clone/pull 与 import 静默改道（已实证），必须剥离；
-    PYTHONIOENCODING 保证 Windows GBK 管道下子进程输出不炸编码。"""
+    PYTHONIOENCODING 保证 Windows GBK 管道下子进程输出不炸编码；
+    AI_SKILL_CEILING_DIRS 封死向上查找回执的沙箱边界，阻断 Temp 子树穿透宿主真实 HOME。"""
     env = {
         "PATH": os.environ.get("PATH", ""),
         "HOME": str(home),
         "PYTHONIOENCODING": "utf-8",
     }
+    if ceiling_dirs:
+        env["AI_SKILL_CEILING_DIRS"] = os.pathsep.join(str(p) for p in ceiling_dirs)
     for var in ("SYSTEMROOT", "COMSPEC", "TEMP", "TMP", "SystemDrive", "USERPROFILE"):
         val = os.environ.get(var)
         if val is not None:
@@ -182,15 +193,12 @@ class TestAiSkillEngine(unittest.TestCase):
         self._tmp.cleanup()
 
     def _run(self, *args: str, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-        env = {
-            "PATH": os.environ.get("PATH", ""),
-            "HOME": str(self.home),
-        }
+        env = _subprocess_env(self.home, ceiling_dirs=[self.tmp])
         if extra_env:
             env.update(extra_env)
         return subprocess.run(
             [sys.executable, str(ENGINE), *args, "--manifest", str(self.manifest)],
-            env=_subprocess_env(self.home),
+            env=env,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -353,7 +361,7 @@ class TestAiSkillEngine(unittest.TestCase):
         (shared_home / ".claude" / "skills" / "colleague-skill").mkdir()
 
         # 以工作区隔离模式 bootstrap（HOME=ws, --no-superpowers, --no-prune）
-        env_ws = _subprocess_env(ws)
+        env_ws = _subprocess_env(ws, ceiling_dirs=[self.tmp])
         r_boot = subprocess.run(
             [
                 sys.executable,
@@ -382,7 +390,7 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertTrue(receipt["no_prune"])
 
         # 在子项目目录中、系统 HOME 仍是共享账号 shared_home，跑无参 self-update（离线跳过自身 pull）
-        env_shared = _subprocess_env(shared_home)
+        env_shared = _subprocess_env(shared_home, ceiling_dirs=[self.tmp])
         r_su = subprocess.run(
             [
                 sys.executable,
@@ -410,7 +418,7 @@ class TestAiSkillEngine(unittest.TestCase):
     def test_t7_self_update_reexec_picks_up_new_manifest_and_code(self) -> None:
         _, author, installed = self._create_mock_ai_skill_repo()
         eng = installed / "scripts" / "ai_skill.py"
-        env = _subprocess_env(self.home)
+        env = _subprocess_env(self.home, ceiling_dirs=[self.tmp])
 
         # 先 bootstrap 落回执
         rb = subprocess.run(
@@ -456,7 +464,7 @@ class TestAiSkillEngine(unittest.TestCase):
     def test_t8_dirty_ai_skill_skips_self_pull_and_keeps_local_edits(self) -> None:
         _, author, installed = self._create_mock_ai_skill_repo()
         eng = installed / "scripts" / "ai_skill.py"
-        env = _subprocess_env(self.home)
+        env = _subprocess_env(self.home, ceiling_dirs=[self.tmp])
         self.assertEqual(
             subprocess.run(
                 [sys.executable, str(eng), "bootstrap"],
@@ -494,32 +502,14 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertIn("GRILLING_V3", (self.home / ".dsh" / "skills" / "grilling" / "SKILL.md").read_text(encoding="utf-8"))
 
     def test_t9_missing_receipt_on_shared_account_fails_closed(self) -> None:
-        # 前提：回执查找链上无可命中回执。Windows 上 Temp 位于 %USERPROFILE% 子树，
-        # 会命中真实 ~/.agents/.ai-skill-install.json（本机实测），此时跳过本用例；
-        # Mac /var/folders、Linux /tmp 几何不受影响，T9 照常覆盖。
-        probe = self.tmp / "receipt-probe"
-        probe.mkdir(parents=True)
-        env = _subprocess_env(probe)
-        rsu_probe = subprocess.run(
-            [sys.executable, str(ENGINE), "self-update", "--cwd", str(probe), "--offline", "--dry-run"],
-            env=env,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        if "FAIL-CLOSED" not in rsu_probe.stderr:
-            self.skipTest(
-                "沙箱祖先链上存在真实安装回执（Temp 在 %USERPROFILE% 子树），"
-                "T9 的「无可发现回执」前提不成立；该前提由 Mac/Linux 侧覆盖。"
-            )
-
+        # 通过 AI_SKILL_CEILING_DIRS 将祖先回执查找封死在沙箱根 self.tmp 内，
+        # 无论 Windows Temp 是否在 %USERPROFILE% 子树，都不可能穿透命中真实回执，全平台必跑。
         shared_home = self.tmp / "shared-no-receipt"
         (shared_home / "users" / "colleague").mkdir(parents=True)
         outside = self.tmp / "random-tmp-dir"
         outside.mkdir()
 
-        env = _subprocess_env(shared_home)
+        env = _subprocess_env(shared_home, ceiling_dirs=[self.tmp])
         rsu = subprocess.run(
             [sys.executable, str(ENGINE), "self-update", "--cwd", str(outside)],
             env=env,
@@ -534,6 +524,70 @@ class TestAiSkillEngine(unittest.TestCase):
         # 严禁往共享全局 HOME 写任何东西
         self.assertFalse((shared_home / ".agents").exists())
         self.assertFalse((shared_home / ".claude").exists())
+
+    def test_t10_ceiling_boundary_cross_root_and_mode_purity(self) -> None:
+        # 1) 天花板防劫持：即使沙箱外祖先（模拟 %USERPROFILE%）存在真实回执，也严禁穿透命中
+        host_like = self.tmp / "host-profile"
+        (host_like / ".agents").mkdir(parents=True)
+        (host_like / ".agents" / ".ai-skill-install.json").write_text('{"version":1}', encoding="utf-8")
+        sandbox_root = host_like / "AppData" / "Local" / "Temp" / "sandbox"
+        sub_cwd = sandbox_root / "proj"
+        sub_cwd.mkdir(parents=True)
+        shared_home = self.tmp / "shared-ceiling"
+        (shared_home / "users" / "colleague").mkdir(parents=True)
+
+        env_ceil = _subprocess_env(shared_home, ceiling_dirs=[sandbox_root])
+        r_ceil = subprocess.run(
+            [sys.executable, str(ENGINE), "self-update", "--cwd", str(sub_cwd), "--offline", "--dry-run"],
+            env=env_ceil,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        self.assertNotEqual(r_ceil.returncode, 0)
+        self.assertIn("FAIL-CLOSED", r_ceil.stderr)
+
+        # 2) extra_env 覆盖生效 + 跨独立根目录/盘符拓扑（cwd 在 vol-d，user_home 在 vol-c）
+        user_home = self.tmp / "vol-c" / "Users" / "alice"
+        (user_home / ".dsh").mkdir(parents=True)
+        vol_d_cwd = self.tmp / "vol-d" / "workspace-repo"
+        vol_d_cwd.mkdir(parents=True)
+        rb = self._run("bootstrap", extra_env={"HOME": str(user_home)})
+        self.assertEqual(rb.returncode, 0, rb.stdout + rb.stderr)
+        self.assertTrue((user_home / ".agents" / ".ai-skill-install.json").is_file())
+
+        r_cross = subprocess.run(
+            [
+                sys.executable,
+                str(ENGINE),
+                "self-update",
+                "--manifest",
+                str(self.manifest),
+                "--cwd",
+                str(vol_d_cwd),
+                "--offline",
+            ],
+            env=_subprocess_env(user_home, ceiling_dirs=[self.tmp]),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        self.assertEqual(r_cross.returncode, 0, r_cross.stdout + r_cross.stderr)
+        self.assertIn(str(user_home.resolve()), r_cross.stdout)
+
+        # 3) _infer_install_mode 依赖倒置纯函数验证（不受宿主 ~/users 存在与否干扰）
+        sys.path.insert(0, str(ENGINE.parent))
+        try:
+            import ai_skill
+        finally:
+            sys.path.pop(0)
+        sys_home = Path("/Users/alice")
+        self.assertEqual(ai_skill._infer_install_mode(Path("/Users/alice/proj"), system_home=sys_home, shared_account=False), "global")
+        self.assertEqual(ai_skill._infer_install_mode(Path("/home/alice"), system_home=sys_home, shared_account=False), "global")
+        self.assertEqual(ai_skill._infer_install_mode(Path("/Users/alice/proj"), system_home=sys_home, shared_account=True), "workspace-isolated")
+        self.assertEqual(ai_skill._infer_install_mode(Path("/home/shared/users/alice/workspace"), system_home=sys_home, shared_account=False), "workspace-isolated")
 
 
 if __name__ == "__main__":

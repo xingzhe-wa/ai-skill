@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 (v3.0.0)
+
+- 重构 `wuan-mode` 为 **v3 确定性短链总控 + 内建双层人话输出契约**，解决诊断场景注意力分散、结论默认不走 `/bro` 看不懂、以及 0→1 解 Issue 编排税过高的问题：
+  - **任务原型硬分诊（3 条互斥确定性短链）**：拆分 `轨道 A｜纯诊断（Diagnose）`（≤3 条排序假设 + 上下文隔离取证 + 2 次熔断）、`轨道 B｜0→1 一站式解 Issue（Issue-to-Diff）`（明确问题 0 热身直通 + 首信号定位 + 最小改动与真实运行面自证）、`轨道 C｜高危架构/跨仓（High-Risk）`（`/grilling` → `/architect` + `/blast-radius` → 切片 `/tdd` + `/interrogate`）；定期治理与冷门技能折叠至按需渐进式披露索引，日常 90% 任务零外跳开工；
+  - **内建双层人话输出契约**：把 `/bro` 去黑话原则直接内化为默认第一层出口（3–6 句人话结论置顶，专业词当场附白话解释），第二层置底精炼源码行号、命令输出与证据等级，无需事后返工喊 `/bro`；
+  - 同步更新 `pstack/skills/wuan-mode/worker.md`（补充诊断子代理上下文隔离汇报契约）、`playbooks/runtime-forensics.md`、`pstack/skills/sharpen/SKILL.md`、`pstack/skills/ask-wuan/SKILL.md`、`pstack/README.md` 与仓根 `README.md`；
+  - 盲测对照实证（隔离副本 v2 vs v3）：纯诊断场景 v3 零外跳读 SKILL（2→1）、显式假设证伪表收敛且首遍即人话交付；0→1 解 Issue 场景 v3 规划轮次 13→8（-38%）、工具调用 17→12（-29%）、零外跳读 SKILL（3→1），4/4 红→绿单测质量持平；本仓 Doctor 12/12 PASS、T1–T10 8/8 OK。
+
 ## 2026-12-21 (v2.5.0)
 
 - 新增**本仓跨平台验收 Skill** `personal/skills/verify-ai-skill/`（/create-verification-skill 落地），把 Windows 首启事故与对抗审查发现固化为可重复检查，防 Mac 维护时重蹈覆辙：

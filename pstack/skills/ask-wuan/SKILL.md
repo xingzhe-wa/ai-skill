@@ -11,7 +11,7 @@ disable-model-invocation: true
 > 2. **防目录漂移（真实核验）**：推荐任何技能前，必须先核对 `ai-skill/manifest.json` 或本机当前宿主 skills 目录（如 `~/.agents/skills/`、`~/.dsh/skills/`）中实际已装的技能；**绝不推荐未安装或不存在的技能**。引用具体技能的细节前先读对应 `SKILL.md`，不凭摘要猜。
 > 3. **与 `wuan-mode` 严守边界**：`ask-wuan` 只负责**选路与上下文决策**；进入真实执行后由 `/wuan-mode`（自动屏蔽冲突的 `superpowers` 流程）或单个原子技能接管。涉及公司私有 Profile 技能时，仅在当前机器已装且问题确属公司业务时推荐，默认聚焦跨公司通用层。
 
-## 一、主干流：从模糊想法到实证交付（对应 `wuan-mode v2` 5 阶段）
+## 一、主干流：按需原子技能索引（配合 `wuan-mode v3` 短链）
 
 | 阶段 | 你的处境 | 首选技能 | 一句话用途 |
 |---|---|---|---|
@@ -38,8 +38,11 @@ disable-model-invocation: true
 
 ## 二、3 条高频入口分流
 
-1. **想严谨推进整个任务（不想自己手拼技能链）** → 直接进 **`/wuan-mode`**（按影响面 3 档分流 + 颗粒度前筛/读码动态升档：明确小修直通、粗颗粒单仓内联 `/sharpen`、复杂/高危走 5 阶段、顽固排障走 2 次熔断；无固定剧本的巨型探索任务转 `/figure-it-out`）。
-2. **顽固 Bug / 同前提连续 2 次修复失败** → 直接 **`/wuan-mode`**（③ 档熔断，禁止写第 3 版补丁，先证伪前提；不要叠加 `systematic-debugging`）；需对活进程卡死/泄漏采样时配合 [runtime-forensics.md](../wuan-mode/playbooks/runtime-forensics.md)。
+1. **想严谨推进整个任务（不想自己手拼技能链）** → 直接进 **`/wuan-mode`**（v3 硬分诊 3 条互斥短链 + 内建双层人话结论契约：纯诊断走轨道 A、0→1 解 Issue 走轨道 B、高危架构/跨仓走轨道 C；无固定剧本的大探索转 `/figure-it-out`）：
+   - **轨道 A 话术**：「`/wuan-mode` 帮我查清 `<现象>` 根因，先别改代码，只读取证并按人话汇报」
+   - **轨道 B 话术**：「`/wuan-mode` 从 0 到 1 修掉 `<issue/报错>` 并补单测，验证通过后留工作区」
+   - **轨道 C 话术**：「`/wuan-mode` 要改 `<共享契约/核心架构>`，先对齐设计与爆炸面再切片实现」
+2. **顽固 Bug / 同前提连续 2 次修复失败** → 直接 **`/wuan-mode`**（轨道 A 纯诊断短链：≤3 条假设隔离取证 + 2 次熔断禁止写第 3 版补丁；不要叠加 `systematic-debugging`）；需对活进程卡死/泄漏采样时配合 [runtime-forensics.md](../wuan-mode/playbooks/runtime-forensics.md)。
 3. **单点高频场景**：
    - UI / 交互或技术选型有分叉 → `/wuan-mode` + [prototype.md](../wuan-mode/playbooks/prototype.md)（做 2–3 版抛弃式对比 demo）
    - 跨端界面迁移防漏入口 → `/wuan-mode` + [visual-parity.md](../wuan-mode/playbooks/visual-parity.md)

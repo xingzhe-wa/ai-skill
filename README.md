@@ -81,7 +81,7 @@ ai-skill/
 │   ├── verify-ai-skill/          # 本仓跨平台验收（活功能地图 + Doctor + 平台期望矩阵）
 │   └── vibehub/                  # Vibe Coding 准确术语识别与对照
 ├── pstack/                       # 多 Agent 工程化迭代薄总控套件（19 项，全部 disable-model-invocation: true）
-│   ├── skills/wuan-mode/         # 薄总控路由器（4 红线 + 3 档分流 + 5 铁律 + 5 阶段路由）
+│   ├── skills/wuan-mode/         # 确定性短链总控（v3：4 红线 + 双层人话契约 + 3 条互斥短链 + 5 铁律）
 │   ├── skills/ask-wuan/          # 纯只读选技与阶段边界上下文导航（PHASE-BOUNDARIES 5 选 1）
 │   ├── skills/update-skills/     # 跨工作机一键自更新入口（零硬编码 + 回执驱动 + 共享账号 Fail-Closed）
 │   └── skills/…                  # 其余 16 个高频独立原子技能

@@ -10,7 +10,7 @@
 |---|------|---|---|---|---|
 | 派发子代理 | `Task` | `Agent` | `invoke_subagent`（探索用 `research`，通用用 `self`） | 原生 subagent / 独立线程 | 按当前 Schema，无独立 subagent 则在当前会话按切片串行执行并声明 | `subagent`（独立上下文）/ `subagent_fork`（继承本会话）/ `workflow`（批量编排脚本） |
 | 多代理并行扇出 | `Task` 并发 / `swarm` | `Agent` 并发 | `invoke_subagent` 并发 | 并发子任务 | 串行分片并汇总 | 同一条消息内并发多个 `subagent`；大量同构任务用 `workflow` |
-| 向用户结构化提问 | `AskQuestion` | `AskUserQuestion`（`-p` 模式下改纯文本） | `ask_question`（凡涉及待拍板分支或提交/推送/部署确认一律必调，推荐项放第一并标 `(Recommended)`） | 纯文本提问 | 纯文本提问 | `ask_user_question`（有限选项时首选，推荐项放第一并标 `(Recommended)`） |
+| 向用户结构化提问 | `AskQuestion` | `AskUserQuestion`（`-p` 模式下改纯文本） | `ask_question`（多选/方案拍板必调，推荐项放第一并标 `(Recommended)`；单一二元确认可纯文本） | 纯文本提问 | 纯文本提问 | `ask_user_question`（有限选项时首选，推荐项放第一并标 `(Recommended)`） |
 | 进度清单 | Todolist 工具 | `TodoWrite` | `update_steps` + `update_focus` | 计划/清单工具或回复内维护 | 回复内维护阶段清单 | `todo_write` |
 | 调用同级/外部 Skill | `/name` 或读取 `../<name>/SKILL.md` | 目录内调 `Skill` 工具；显式命令型直接 `Read` `SKILL.md` | `read_file` 读取 `SKILL.md` 并遵循 | 读取对应 `SKILL.md` 并遵循 | 读取对应 `SKILL.md` 并遵循 | 目录内调 `skill` 工具；显式命令型（`disable-model-invocation: true`）直接 `read` `../<name>/SKILL.md` 或 `~/.dsh/skills/<name>/SKILL.md` |
 | 代码搜索 | `Grep` / `Glob` | `Grep` / `Glob` 或 `rg` | `mcp_agy-fast_fast_batch_search` 或 `read_file` | 内置搜索或 `rg` | 内置搜索或 `rg` | `grep` / `glob` 工具（优先） |
@@ -24,7 +24,7 @@
     - **对抗审查（`/interrogate`）跨模型降级**：若当前 Agent 无法在单次调用里切换第三方厂商模型，改用「**独立干净上下文子代理 + 强制实证运行**」替代跨厂商面板，并在输出中明确标注评审模型。
 3. **自定义子代理缺失兜底**：
     - 本机仅 Cursor（`~/.cursor/agents`）与 Claude Code（`~/.claude/agents`）支持独立子代理目录；
-    - 在其余 Agent 中，遇到需要 `worker` 或角色子代理时，直接让通用子代理先读取 `<wuan-mode-dir>/worker.md`（或目标角色说明）再执行。
+    - 在其余 Agent 中，遇到需要 `worker` 或角色子代理时，直接让通用子代理先读取本目录同级的 `worker.md`（或目标角色说明）再执行。
 
 ## 3. 路径与历史轨迹映射
 

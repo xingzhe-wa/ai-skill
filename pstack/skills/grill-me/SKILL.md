@@ -7,5 +7,5 @@ description: 围绕方案或设计进行设计树追问直至完全对齐。路�
 
 立即读取并严格执行同级技能 [grilling/SKILL.md](../grilling/SKILL.md)：
 
-- **必须调用当前宿主的结构化提问工具**（Antigravity 用 `ask_question`，其余宿主见 [multi-agent-adapter.md](../wuan-mode/references/multi-agent-adapter.md)），把推荐项放在第一位并标 `(Recommended)`；
+- **必须调用当前宿主的结构化提问工具**（Antigravity 用 `ask_question`，其余宿主见 [multi-agent-adapter.md](../ask-wuan/references/multi-agent-adapter.md)），把推荐项放在第一位并标 `(Recommended)`；
 - **严禁**退化为纯文本 `AskUserQuestion` 报错、纯文本 `❓ Q1` 列表，或只写一句「下面开始逐一对齐」就结束回合。

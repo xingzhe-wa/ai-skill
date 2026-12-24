@@ -210,7 +210,6 @@ class TestAiSkillEngine(unittest.TestCase):
         r1 = self._run("bootstrap")
         self.assertEqual(r1.returncode, 0, r1.stdout + r1.stderr)
         dsh_skills = self.home / ".dsh" / "skills"
-        self.assertTrue((dsh_skills / "wuan-mode" / "SKILL.md").is_file())
         self.assertTrue((dsh_skills / "ask-wuan" / "SKILL.md").is_file())
         self.assertTrue((dsh_skills / "bro" / "SKILL.md").is_file())
         self.assertTrue((dsh_skills / "vibehub" / "SKILL.md").is_file())
@@ -265,8 +264,8 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertNotEqual(ru.returncode, 0, "上游白名单缺件必须返回非零")
         self.assertIn("FAIL-CLOSED", ru.stderr)
         self.assertIn("reset --hard", ru.stderr)
-        # 既有其他有效软链未遭破坏
-        self.assertTrue((dsh_skills / "wuan-mode" / "SKILL.md").is_file())
+        # 既有其他软链未遭破坏
+        self.assertTrue((dsh_skills / "ask-wuan" / "SKILL.md").is_file())
         self.assertTrue((dsh_skills / "tdd" / "SKILL.md").is_file())
 
     def test_t5_offline_degradation_entity_guard_and_company_profile(self) -> None:
@@ -285,8 +284,8 @@ class TestAiSkillEngine(unittest.TestCase):
         # 断网外部源跳过并提示，但仓内自带技能依然完整铺平
         self.assertIn("跳过实体=1", r.stdout)
         self.assertEqual((real_keep / "SKILL.md").read_text(encoding="utf-8"), "USER LOCAL ENTITY")
-        self.assertTrue((self.home / ".dsh" / "skills" / "wuan-mode" / "SKILL.md").is_file())
         self.assertTrue((self.home / ".dsh" / "skills" / "ask-wuan" / "SKILL.md").is_file())
+        self.assertTrue((self.home / ".dsh" / "skills" / "bro" / "SKILL.md").is_file())
         # 不带公司 profile 时绝不出现公司强绑定技能
         self.assertFalse((self.home / ".dsh" / "skills" / "baoxiao").exists())
 
@@ -321,7 +320,7 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertTrue((self.home / ".dsh" / "skills" / "ws-only-skill" / "SKILL.md").is_file())
         # code-.claude 仅收工作区技能，绝不混入个人/pstack/不删原有实体
         self.assertTrue((code_claude / "ws-only-skill" / "SKILL.md").is_file())
-        self.assertFalse((code_claude / "wuan-mode").exists())
+        self.assertFalse((code_claude / "ask-wuan").exists())
         self.assertFalse((code_claude / "baoxiao").exists())
         self.assertEqual((code_claude / "keep-existing" / "hosts.conf").read_text(encoding="utf-8"), "KEEP")
 
@@ -411,9 +410,9 @@ class TestAiSkillEngine(unittest.TestCase):
         )
         self.assertEqual(r_su.returncode, 0, r_su.stdout + r_su.stderr)
         self.assertIn("mode=workspace-isolated", r_su.stdout)
-        # 断言共享目录完全零污染（没把 wuan-mode 铺进 shared_home/.claude/skills）
-        self.assertFalse((shared_home / ".claude" / "skills" / "wuan-mode").exists())
-        self.assertTrue((ws / ".claude" / "skills" / "wuan-mode" / "SKILL.md").is_file())
+        # 断言共享目录完全零污染（没把 ask-wuan 铺进 shared_home/.claude/skills）
+        self.assertFalse((shared_home / ".claude" / "skills" / "ask-wuan").exists())
+        self.assertTrue((ws / ".claude" / "skills" / "ask-wuan" / "SKILL.md").is_file())
         self.assertFalse((ws / ".claude" / "skills" / "brainstorming").exists())
 
     def test_t7_self_update_reexec_picks_up_new_manifest_and_code(self) -> None:

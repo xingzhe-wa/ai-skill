@@ -10,7 +10,7 @@ description: 通过设计树前沿追问把模糊想法、方案分叉或隐含�
 ## 1. 核心铁律（覆盖上游纯文本模板）
 
 1. **事实自己查，决策交给人**：凡能通过读代码、查文件、看日志或跑只读检查确认的事实（`facts`），必须先自己查清（必要时派只读子代理），**严禁拿事实性问题去问用户**。
-2. **严禁纯文本提问收尾**：只要当前宿主存在结构化提问工具（见 [multi-agent-adapter.md](../wuan-mode/references/multi-agent-adapter.md)：Antigravity 用 `ask_question`、Claude Code 用 `AskUserQuestion`、Cursor 用 `AskQuestion`、dsh 用 `ask_user_question`），**每一轮提问都必须通过该工具发出可点击选项**；严禁使用上游纯文本 `❓ Q1 ... ➡️ ...` 列表结束回合，也严禁只说「下面开始对齐细节」就空手收尾。仅在纯文本 CLI 宿主（如 Codex / zcode）才回退到纯文本。
+2. **严禁纯文本提问收尾**：只要当前宿主存在结构化提问工具（见 [multi-agent-adapter.md](../ask-wuan/references/multi-agent-adapter.md)：Antigravity 用 `ask_question`、Claude Code 用 `AskUserQuestion`、Cursor 用 `AskQuestion`、dsh 用 `ask_user_question`），**每一轮提问都必须通过该工具发出可点击选项**；严禁使用上游纯文本 `❓ Q1 ... ➡️ ...` 列表结束回合，也严禁只说「下面开始对齐细节」就空手收尾。仅在纯文本 CLI 宿主（如 Codex / zcode）才回退到纯文本。
 3. **前沿打包与推荐置顶**：
    - 把当前所有前置条件已满足、互不依赖的**前沿问题（Frontier，通常 1–4 题）**在同一次结构化提问工具调用中一并抛出（不要把互相独立的枝节拆成 10 轮碎片来回）；存在前后依赖的问题留到下一轮。
    - 每题给 **2–4 个具体互斥选项**，把**推荐答案放在第一位并标 `(Recommended)`**，让用户单点「选第一个」即可推进。

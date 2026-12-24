@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 (v3.1.0)
+
+- **去总控叠层，回归宿主原生**：
+  - 移除 `pstack/skills/wuan-mode/` 总控（将通用的 `multi-agent-adapter.md`、`worker.md` 与特种剧本 `playbooks/` 迁至 `ask-wuan/`，将 `eval.md` 迁至 `no-prose/`），避免与 Antigravity 原生 `Plan/Execution`、`<skills>` 路由及 `ask_question` 叠床架屋；`pstack/skills/` 精简为 20 个零重叠原子/覆写 Skill；
+  - 对齐 `ask_question` 门禁口径：多分支/多方案拍板必调结构化提问工具，单一二元确认（如「是否提交推送？」）放行纯文本，不再被硬拦截拖慢。
+
 ## 2026-12-24 (v3.0.1)
 
 - 根治多轮对话高频遗漏 `ask_question` 问题（基于 `21e381d3` / `d4fab91f` / `ce75e6fd` 三份真实会话轨迹取证）：

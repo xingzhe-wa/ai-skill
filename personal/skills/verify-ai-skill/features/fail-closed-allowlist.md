@@ -3,7 +3,7 @@
 ## 子功能范围（Sub-features）
 - manifest 声明 allowlist 的上游（mattpocock 10 项）：逐项校验存在且 SKILL.md frontmatter 合法
 - 校验失败 → 拒绝向 Agent 铺设任何软链（本次 update 整体失败）并输出回滚命令
-- 无 allowlist 上游（superpowers）：全量扫描，0 技能也报错
+- 仅含按 allowlist 收编的外部上游（如 `mattpocock` 10 项）；若后续新增无 allowlist 上游（如单测 mock 的 `superpowers`），则走全量扫描且 0 技能报错
 - lockfile 记录 SHA 与更新时间，audit 超 14 天提示拉新
 
 ## 用户视角到达路径（How to get to it）
@@ -12,7 +12,7 @@
 
 ## 驱动与实证断言（Driving & Proof）
 1. 驱动：T4 —— mock 远端删除白名单项 `productivity/grilling` 并 push，随后 `update`
-2. 断言：`update` 退出码非 0；stderr 含 `FAIL-CLOSED` 与 `reset --hard` 回滚提示；**既有其他软链原样完好**（wuan-mode/tdd 仍可读）
+2. 断言：`update` 退出码非 0；stderr 含 `FAIL-CLOSED` 与 `reset --hard` 回滚提示；**既有其他软链原样完好**（`ask-wuan`/`tdd` 仍可读）
 3. 正向断言（T3）：远端推新后 `update` 拉新、lockfile SHA 前进、沙箱内 SKILL.md 内容更新到 v2
 4. 证据保存：`<repo>/.verify-evidence/<ts>/unittest.txt`（T3/T4 段）
 

@@ -36,8 +36,8 @@ HOME="$TMP_SANDBOX/home" AI_SKILL_CEILING_DIRS="$TMP_SANDBOX" \
 ```
 
 1. 退出码 0；
-2. 沙箱 `$TMP_SANDBOX/home/.dsh/skills/wuan-mode/SKILL.md` 可读；
-3. `.dsh/skills/tdd`（在线模式）或 `.dsh/skills/wuan-mode`（离线模式）是链接（Mac 用 `is_symlink()` 判，Windows 用 reparse 属性判，测试助手 `_is_link` 两平台统一）；
+2. 沙箱 `$TMP_SANDBOX/home/.dsh/skills/ask-wuan/SKILL.md` 可读；
+3. `.dsh/skills/tdd`（在线模式）或 `.dsh/skills/ask-wuan`（离线模式）是链接（Mac 用 `is_symlink()` 判，Windows 用 reparse 属性判，测试助手 `_is_link` 两平台统一）；
 4. 回执 `$TMP_SANDBOX/home/.agents/.ai-skill-install.json` 落盘且 `mode` 为 `global`（若宿主机存在 `~/users` 或 `AI_SKILL_SHARED_ACCOUNT=1` 则为 `workspace-isolated`）。
 
 **严禁对本机真实 `~/.agents` 直接跑 bootstrap 来"验收"**——那会重铺真实 Agent 目录（虽有实体保护，但会留下与会话无关的变更）。验收只碰隔离 `$TMP_SANDBOX` 或 unittest 沙箱。

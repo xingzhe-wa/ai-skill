@@ -13,7 +13,7 @@
 
 ## 驱动与实证断言（Driving & Proof）
 1. 驱动：T1 隔离沙箱内 `bootstrap`（unittest 自动执行，禁止对手跑真实 `~`）
-2. 断言：退出码 0；沙箱 `.dsh/skills/{wuan-mode,ask-wuan,bro,vibehub,grilling,tdd,brainstorming}/SKILL.md` 全可读；白名单外 `noise-skill` 不存在；回执落盘；audit 退出码 0
+2. 断言：退出码 0；沙箱 `.dsh/skills/{ask-wuan,bro,vibehub,grilling,tdd}/SKILL.md` 全可读；白名单外 `noise-skill` 不存在；回执落盘；audit 退出码 0
 3. 链接形态按平台矩阵断言：Mac `is_symlink()` / Windows reparse（R1–R4 防线；R2 保证中文输出不炸 GBK 管道；R3 保证 HOME-only 沙箱可解析）
 4. 证据保存：`<repo>/.verify-evidence/<ts>/unittest.txt`（T1 段）
 

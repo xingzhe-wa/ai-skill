@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Figure It Out — 目标驱动的自主闭环执行
 
-当任务宏大、跨模块或没有现成剧本可套时，不要等待人类手把手拆步骤，而是自己先把「**可审计的执行闭环**」设计出来并落地执行。全程遵守 `wuan-mode` 全局红线（**严禁自动 `git commit` / `git push` / 合并发布分支**）。
+当任务宏大、跨模块或没有现成剧本可套时，不要等待人类手把手拆步骤，而是自己先把「**可审计的执行闭环**」设计出来并落地执行。全程遵守最高提交门禁：**严禁自动 `git commit` / `git push` / 合并发布分支**。
 
 ## 阶段 A：定界与立判据（Frame）
 
@@ -22,7 +22,7 @@ disable-model-invocation: true
 1. **按「最险未知优先」拆分为可独立验证的小单元**；脚手架与验证工具优先于业务功能（`foundational-thinking`）。
 2. **先捕获改动前基线（Old vs New）**：在写业务改动前先搭好验证脚本/探针并跑出改前基线值，让后续每一步都有前后对比。
 3. **单向门先过 `/architect`**：结构性关键决策先锁定形态与边界；机械性步骤跳过过度设计（`laziness-protocol`）。
-4. **明确并行边界**：只沿无共享写入的接缝并行派活，派发子代理首行必读 `wuan-mode/worker.md`。
+4. **明确并行边界**：只沿无共享写入的接缝并行派活，派发子代理首行必读 [worker.md](../ask-wuan/references/worker.md)。
 
 ## 阶段 C：小单元假设循环（Run the Loop）
 

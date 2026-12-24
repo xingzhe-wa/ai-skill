@@ -4,7 +4,7 @@
 
 ## 一、换电脑 / 换公司一键无缝自举
 
-统一引擎 [`scripts/ai_skill.py`](scripts/ai_skill.py) 依据声明式清单 [`manifest.json`](manifest.json) 自动以 HTTPS 浅克隆外部源（`mattpocock/skills` 白名单 10 项）、执行 Fail-Closed 白名单校验，并将仓内跨公司通用套件（`pstack/skills/` 21 项 + `personal/skills/` 8 项）软链到本机全部已装 Agent：
+统一引擎 [`scripts/ai_skill.py`](scripts/ai_skill.py) 依据声明式清单 [`manifest.json`](manifest.json) 自动以 HTTPS 浅克隆外部源（`mattpocock/skills` 白名单 10 项）、执行 Fail-Closed 白名单校验，并将仓内跨公司通用套件（`pstack/skills/` 20 项 + `personal/skills/` 8 项）软链到本机全部已装 Agent：
 
 ```bash
 git clone https://github.com/xingzhe-wa/ai-skill.git
@@ -80,11 +80,11 @@ ai-skill/
 │   ├── subagent-naming/          # 并行子代理命名规范
 │   ├── verify-ai-skill/          # 本仓跨平台验收（活功能地图 + Doctor + 平台期望矩阵）
 │   └── vibehub/                  # Vibe Coding 准确术语识别与对照
-├── pstack/                       # 多 Agent 工程化迭代薄总控套件（21 项；除 grilling/grill-me 外均 disable-model-invocation: true）
-│   ├── skills/wuan-mode/         # 确定性短链总控（v3：4 红线 + 双层人话契约 + 3 条互斥短链 + 5 铁律）
-│   ├── skills/ask-wuan/          # 纯只读选技与阶段边界上下文导航（PHASE-BOUNDARIES 5 选 1）
+├── pstack/                       # 多 Agent 高价值原子技能套件（20 项；除 grilling/grill-me 外均 disable-model-invocation: true）
+│   ├── skills/ask-wuan/          # 纯只读选技与阶段边界上下文导航（PHASE-BOUNDARIES 5 选 1 + 多宿主适配参考）
+│   ├── skills/grilling/          # 覆写上游 mattpocock/grilling：强制调用宿主结构化提问工具
 │   ├── skills/update-skills/     # 跨工作机一键自更新入口（零硬编码 + 回执驱动 + 共享账号 Fail-Closed）
-│   └── skills/…                  # 其余 18 个高频独立/覆写原子技能
+│   └── skills/…                  # 其余 17 个高频独立原子技能
 ├── company/fabu/                 # 飞步工作站可选 Profile 覆盖层（跨公司使用可整体跳过）
 │   ├── profile.json              # 公司源声明与独立 .claude 目录投递边界
 │   ├── sync-skills.py            # 兼容薄壳（转发至 scripts/ai_skill.py --profile）

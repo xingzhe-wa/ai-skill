@@ -1,0 +1,11 @@
+{
+  "ask-question-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 <HOME>/.gemini/config/hooks/check_ask_question_stop.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

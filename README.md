@@ -71,7 +71,9 @@ ai-skill/
 │   ├── ai_skill.py               # 统一自举/更新/同步/体检引擎（纯 Python 3 标准库）
 │   ├── verify/doctor_portability.py # 跨平台便携性 Doctor（10 条 AST/行为规则 + 链接探针）
 │   └── tests/test_ai_skill.py    # T1–T10 隔离沙箱端到端回归测试
-├── personal/skills/              # 跨公司个人通用自建 Skill（8 个，随单仓默认自举带走）
+├── personal/
+│   ├── hooks/                    # Antigravity ask_question Stop Hook、单测与脱敏 hooks.example.json
+│   └── skills/                   # 跨公司个人通用自建 Skill（8 个，随单仓默认自举带走）
 │   ├── browser-ops/              # 浏览器子代理操控提效规则
 │   ├── novel-starmap/            # 故事/剧本结构可视化 HTML 星图
 │   ├── orchestrating-work/       # 多步任务编排、子代理派发与阶段自检

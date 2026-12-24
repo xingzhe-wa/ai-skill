@@ -234,20 +234,21 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
         self.assertIn("+0 新建, ~0 更新", r2.stdout)
 
-        # T3: 远端推新提交后 update 自动拉新并推进 lockfile SHA
-        (self.mp_work / "skills" / "productivity" / "grilling" / "SKILL.md").write_text(
-            "---\nname: grilling\ndescription: mock grilling v2\n---\n\nbody v2\n",
+        # T3: 远端推新提交后 update 自动拉新并推进 lockfile SHA（用未被 pstack 覆写的 engineering/tdd 验透传，并验证 pstack 优先级覆写 grilling）
+        (self.mp_work / "skills" / "engineering" / "tdd" / "SKILL.md").write_text(
+            "---\nname: tdd\ndescription: mock tdd v2\n---\n\nbody v2\n",
             encoding="utf-8",
         )
         _git(["add", "."], self.mp_work)
-        _git(["commit", "-m", "update grilling to v2"], self.mp_work)
+        _git(["commit", "-m", "update tdd to v2"], self.mp_work)
         _git(["push", "origin", "main"], self.mp_work)
 
         ru = self._run("update")
         self.assertEqual(ru.returncode, 0, ru.stdout + ru.stderr)
         new_lock = json.loads((self.home / ".agents" / ".upstreams-lock.json").read_text(encoding="utf-8"))
         self.assertNotEqual(old_sha, new_lock["upstreams"]["mattpocock-skills"]["sha"])
-        self.assertIn("body v2", (dsh_skills / "grilling" / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("body v2", (dsh_skills / "tdd" / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("pstack", (dsh_skills / "grilling" / "SKILL.md").read_text(encoding="utf-8"))
 
     def test_t4_fail_closed_on_upstream_allowlist_break(self) -> None:
         self.assertEqual(self._run("bootstrap").returncode, 0)

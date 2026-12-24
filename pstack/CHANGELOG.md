@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 (v3.0.1)
+
+- 根治多轮对话高频遗漏 `ask_question` 问题（基于 `21e381d3` / `d4fab91f` / `ce75e6fd` 三份真实会话轨迹取证）：
+  - **高优先级覆写外部冲突 Skill**：在 `pstack/skills/` 新增 `grilling` 与 `grill-me`（`priority: 30`，自动覆盖上游 `mattpocock/skills` 纯文本 `❓ Q1` 模板与本机旧版写死 `AskUserQuestion` 的残留目录），强制绑定当前宿主结构化提问工具（Antigravity 为 `ask_question`）并一次打包前沿选项；
+  - **加固核心交互技能与红线**：补齐 `ketchup`、`in-your-own-words`、`sharpen`、`wuan-mode`（含提交/推送/部署确认）与 `multi-agent-adapter.md` 的强制结构化提问门禁，移除“简单是非题用纯文本”诱导口子，禁止只输出“下面开始对齐/你可以直接回复拍板”就结束回合；
+  - `pstack/skills/` 顶层入口由 19 项增至 21 项；同步清理 `company/fabu/EXTERNAL.md` 中旧 `grill-me` 手工条目；
+  - **移除 `superpowers` 默认同步**：从 `manifest.json` 移除 `obra/superpowers` 上游项（不再向本机各 Agent 铺出这 14 个重叠 Skill），彻底消除 `using-superpowers` / `brainstorming` 对 `wuan-mode` 与 `ask_question` 全局规则的干扰。
+
 ## 2026-12-22 (v3.0.0)
 
 - 重构 `wuan-mode` 为 **v3 确定性短链总控 + 内建双层人话输出契约**，解决诊断场景注意力分散、结论默认不走 `/bro` 看不懂、以及 0→1 解 Issue 编排税过高的问题：

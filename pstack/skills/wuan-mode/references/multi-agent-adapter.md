@@ -10,7 +10,7 @@
 |---|------|---|---|---|---|
 | 派发子代理 | `Task` | `Agent` | `invoke_subagent`（探索用 `research`，通用用 `self`） | 原生 subagent / 独立线程 | 按当前 Schema，无独立 subagent 则在当前会话按切片串行执行并声明 | `subagent`（独立上下文）/ `subagent_fork`（继承本会话）/ `workflow`（批量编排脚本） |
 | 多代理并行扇出 | `Task` 并发 / `swarm` | `Agent` 并发 | `invoke_subagent` 并发 | 并发子任务 | 串行分片并汇总 | 同一条消息内并发多个 `subagent`；大量同构任务用 `workflow` |
-| 向用户结构化提问 | `AskQuestion` | `AskUserQuestion`（`-p` 模式下改纯文本） | `ask_question`（简单是非题用纯文本） | 纯文本提问 | 纯文本提问 | `ask_user_question`（有限选项时首选，推荐项放第一并标 `(Recommended)`） |
+| 向用户结构化提问 | `AskQuestion` | `AskUserQuestion`（`-p` 模式下改纯文本） | `ask_question`（凡涉及待拍板分支或提交/推送/部署确认一律必调，推荐项放第一并标 `(Recommended)`） | 纯文本提问 | 纯文本提问 | `ask_user_question`（有限选项时首选，推荐项放第一并标 `(Recommended)`） |
 | 进度清单 | Todolist 工具 | `TodoWrite` | `update_steps` + `update_focus` | 计划/清单工具或回复内维护 | 回复内维护阶段清单 | `todo_write` |
 | 调用同级/外部 Skill | `/name` 或读取 `../<name>/SKILL.md` | 目录内调 `Skill` 工具；显式命令型直接 `Read` `SKILL.md` | `read_file` 读取 `SKILL.md` 并遵循 | 读取对应 `SKILL.md` 并遵循 | 读取对应 `SKILL.md` 并遵循 | 目录内调 `skill` 工具；显式命令型（`disable-model-invocation: true`）直接 `read` `../<name>/SKILL.md` 或 `~/.dsh/skills/<name>/SKILL.md` |
 | 代码搜索 | `Grep` / `Glob` | `Grep` / `Glob` 或 `rg` | `mcp_agy-fast_fast_batch_search` 或 `read_file` | 内置搜索或 `rg` | 内置搜索或 `rg` | `grep` / `glob` 工具（优先） |

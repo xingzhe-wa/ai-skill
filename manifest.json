@@ -56,18 +56,6 @@
       ]
     },
     {
-      "id": "superpowers",
-      "label": "obra/superpowers 外部工作流套件",
-      "role": "runtime",
-      "url": "https://github.com/obra/superpowers.git",
-      "branch": "main",
-      "clone_mode": "shallow",
-      "skills_subdir": "skills",
-      "env": "SUPERPOWERS_SKILLS_DIR",
-      "legacy_path": "~/.agents/superpowers",
-      "priority": 10
-    },
-    {
       "id": "cursor-pstack",
       "label": "cursor/plugins (pstack 上游巡检参考)",
       "role": "reference",

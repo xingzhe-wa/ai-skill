@@ -11,8 +11,8 @@ disable-model-invocation: true
 
 ## 一、最高红线（Operator Override，永远高于一切子技能）
 
-1. **禁止自动提交、推送与合入**：严禁自动 `git commit`、`git push`、合并到发布分支或改写历史。验证通过的 diff 留在工作区，按「**工程 × 分支 × 状态**」汇报并等待人工确认。
-2. **先对齐再发散**：遇 ≥2 种产品/架构/范围解释，或改动触及已上线冻结边界、共享契约时，先单轮澄清（或走 `/grilling`）再动手；零未要求扩张。
+1. **禁止自动提交、推送与合入**：严禁自动 `git commit`、`git push`、合并到发布分支或改写历史。验证通过的 diff 留在工作区，按「**工程 × 分支 × 状态**」汇报；需要用户确认是否提交、推送、部署或处置工作区改动时，**必须同回合调用宿主结构化提问工具**（Antigravity 用 `ask_question`，其余见 `multi-agent-adapter.md`，推荐项置顶标 `(Recommended)`），严禁只发纯文本问句。
+2. **先对齐再发散**：遇 ≥2 种产品/架构/范围解释，或改动触及已上线冻结边界、共享契约时，先单轮澄清（或读 `<wuan-mode-dir>/../grilling/SKILL.md` 用结构化提问工具逐轮收口）再动手；零未要求扩张。严禁只发文字选项或只留“下面开始对齐”就结束回合。
 3. **全中文沟通与保护约束注释**：过程与结论一律中文（代码/命令/路径/标识符原样）；严禁盲删含坑位号、架构不变量或外部协议限制的约束注释。
 4. **显式接管并屏蔽冲突流程**：本会话激活 `wuan-mode` 后由本总控全权路由，自动屏蔽同职能的第三方重叠流程（如 `superpowers` 的 `brainstorming`、`systematic-debugging`、`test-driven-development`、`writing-plans`、`finishing-a-development-branch`），禁止叠跑两套流程。
 
@@ -41,7 +41,7 @@ disable-model-invocation: true
 
 ### 轨道 C｜高危架构 / 跨仓短链（`High-Risk`）
 - **典型话术**：「`/wuan-mode` 我们要把旧调度器拆成状态机并改公共协议，先对齐设计再动手」「`/wuan-mode` 这个模块要重构且影响多个下游仓，先查爆炸面再做」「`/wuan-mode` 跨端契约要改，先出规格再切片实现并用对抗挑刺验收」
-1. **单轮对齐**：用 `/grilling` 收敛决策树；改历史代码先 `/why` 查当年取舍。
+1. **单轮对齐**：用 `pstack` 版 `/grilling`（结构化提问工具）收敛决策树；改历史代码先 `/why` 查当年取舍。
 2. **定型与爆炸面**：`/architect` 锁数据结构与状态归属（大任务按需 `/to-spec` → `/to-tickets`，无外部 Tracker 直落 `.scratch/<slug>/`）+ `/blast-radius` 查 diff 外影响面。
 3. **切片实证与对抗挑刺**：按垂直切片 `/tdd` 实现，高危改动上线前过 `/interrogate` 对抗审查（无现成剧本的大目标转 `/figure-it-out`）。
 4. **双层人话交付 / 交接**：按第二节输出结论与验证结果；需跨窗口/跨机再出 `/handoff`。

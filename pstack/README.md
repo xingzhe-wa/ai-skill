@@ -2,7 +2,7 @@
 
 本目录基于上游 [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)（`v0.15.51`，MIT）精选改造而来，面向本机 6 个 Agent（**Claude Code / Codex / Cursor / zcode / dsh / Antigravity**）提供**单一权威源 + 软链接分发**的工程化迭代工作流。
 
-核心目标不是把上游 60 个零散 Skill 整包平铺撑爆上下文，而是收敛为 **1 个确定性短链总控（`wuan-mode v3`）+ 1 个纯只读选技与上下文导航助手（`ask-wuan`）+ 1 个跨工作机一键自更新入口（`update-skills`）+ 16 个高价值独立 Skill**（共 19 个软链入口，全部配置 `disable-model-invocation: true` 不占日常自动触发目录），以「任务原型硬分诊（`Diagnose` / `Issue-to-Diff` / `High-Risk`）+ 内建双层人话输出契约」实现 90% 高频任务零外跳开工、复杂/治理场景按需渐进式单跳加载。
+核心目标不是把上游 60 个零散 Skill 整包平铺撑爆上下文，而是收敛为 **1 个确定性短链总控（`wuan-mode v3`）+ 1 个纯只读选技与上下文导航助手（`ask-wuan`）+ 1 个跨工作机一键自更新入口（`update-skills`）+ 18 个高价值独立/覆写 Skill**（共 21 个软链入口；除 `grilling`/`grill-me` 为覆写上游保留自动发现外，其余均配置 `disable-model-invocation: true` 不占日常自动触发目录），以「任务原型硬分诊（`Diagnose` / `Issue-to-Diff` / `High-Risk`）+ 内建双层人话输出契约」实现 90% 高频任务零外跳开工、复杂/治理场景按需渐进式单跳加载。
 
 > **推荐优先使用仓根统一引擎** `python3 scripts/ai_skill.py bootstrap`（首次自动写入本机回执 `.ai-skill-install.json`）与 `python3 scripts/ai_skill.py self-update`（任意工作机零参数自更新）；仅需单独安装 `pstack` 19 项时可继续使用本目录 `pstack/scripts/install_pstack.py`。
 
@@ -29,6 +29,8 @@ pstack/
     ├── reframe/                             # 敢提狠要求：词穷学专业术语 + 邻域类比边界 + 重写高密度需求
     ├── sharpen/                             # 把需求打磨得更深（独立只改写 / wuan-mode 内联补判据）
     ├── figure-it-out/                       # 少给步骤多给目标：自主定判据/立基线/假设循环/留审计轨迹
+    ├── grilling/                            # 覆写上游 mattpocock/grilling：强制调用宿主结构化提问工具，禁纯文本提问收尾
+    ├── grill-me/                            # /grill-me 统一路由到 pstack 版 grilling（取代旧版 AskUserQuestion 实体）
     ├── why/                                 # 从 git/PR 历史取证回答「为什么这样设计」
     ├── architect/                           # 跨边界写代码前先定数据结构、类型与模块形态
     ├── blast-radius/                        # 查 diff 之外的影响面并用运行代码实证安全前提

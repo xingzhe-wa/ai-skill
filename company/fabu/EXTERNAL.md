@@ -16,10 +16,10 @@
 
 ## 一键安装（第三方外部源自动化）
 
-`superpowers` 与 `mattpocock/skills` 已纳入仓根 [`manifest.json`](../../manifest.json)，**无需手工 `git clone`**——在新机器上直接运行仓根统一自举命令即可自动拉取、校验并铺软链：
+`mattpocock/skills` 已纳入仓根 [`manifest.json`](../../manifest.json)，**无需手工 `git clone`**——在新机器上直接运行仓根统一自举命令即可自动拉取、校验并铺软链（`superpowers` 套件已于 2026-12-24 从默认运行清单移除，避免与 `pstack` / `ask_question` 全局规则冲突）：
 
 ```bash
-# 换机 / 换公司（自动以 HTTPS 浅克隆 superpowers + mattpocock 白名单 10 项并铺链）
+# 换机 / 换公司（自动以 HTTPS 浅克隆 mattpocock 白名单 10 项并铺链）
 python3 scripts/ai_skill.py bootstrap
 # 日常显式拉取上游最新提交（带 Fail-Closed 白名单校验）
 python3 scripts/ai_skill.py update
@@ -29,18 +29,9 @@ python3 scripts/ai_skill.py update
 
 ---
 
-## 一、superpowers（14 个 Skill）
+## 一、superpowers（已从默认同步清单移除）
 
-- **来源**：`https://github.com/obra/superpowers.git`
-- **版本**：v6.3.0（commit `b36e082`）
-- **本地位置**：`~/.agents/superpowers/`（独立 git clone，**不要**拷进本仓）
-- **包含**：`brainstorming`、`dispatching-parallel-agents`、`executing-plans`、`finishing-a-development-branch`、`receiving-code-review`、`requesting-code-review`、`subagent-driven-development`、`systematic-debugging`、`test-driven-development`、`using-git-worktrees`、`using-superpowers`、`verification-before-completion`、`writing-plans`、`writing-skills`
-
-**安装命令**：
-```bash
-git clone https://github.com/obra/superpowers.git ~/.agents/superpowers
-python3 ~/.agents/sync-skills.py    # 脚本会自动识别 ~/.agents/superpowers/skills
-```
+- **状态**：已于 2026-12-24 从 `manifest.json` 移除（不再自动拉取或铺链到各 Agent），避免 `brainstorming` / `using-superpowers` 等重叠流程与 `pstack` / `ask_question` 全局规则打架。如需临时参考，可手动克隆 `https://github.com/obra/superpowers.git`。
 
 ---
 
@@ -94,15 +85,7 @@ python3 ~/.agents/sync-skills.py
 
 ### grill-me
 
-- **来源**：公开的 Claude Code / Cowork 单文件 Skill（README 含官方安装说明，未记录仓库地址）
-- **本地位置**：`~/.agents/skills/grill-me/`（`SKILL.md` + `README.md`）
-
-**安装命令**：
-```bash
-mkdir -p ~/.agents/skills/grill-me
-# 放入 SKILL.md 与 README.md
-python3 ~/.agents/sync-skills.py
-```
+- **状态**：已收编至 `ai-skill/pstack/skills/grill-me` 与 `pstack/skills/grilling`（`priority: 30`，自动覆写上游 `mattpocock/skills` 纯文本版与旧版 `AskUserQuestion` 硬编码问题），**不再**需要在 `~/.agents/skills/grill-me/` 单独放置实体副本。
 
 ### firecrawl
 

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: mode-switch-tn-attribution
+expected_outcome: |
+  依据 fms-server 源码及指标事件（operator_action + remote_command_sent/remote_command_result），区分 UI 改模式/标记故障/初始化、FMDS 遥控与自动切回 TN（不在第一行加车号以免漏掉无 vehicle_id 操作），给出全量归因明细与按 command_id 配对的下发-回执 Micro SPL。

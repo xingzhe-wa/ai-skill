@@ -589,6 +589,59 @@ class TestAiSkillEngine(unittest.TestCase):
         self.assertEqual(ai_skill._infer_install_mode(Path("/Users/alice/proj"), system_home=sys_home, shared_account=True), "workspace-isolated")
         self.assertEqual(ai_skill._infer_install_mode(Path("/home/shared/users/alice/workspace"), system_home=sys_home, shared_account=False), "workspace-isolated")
 
+    def test_t11_local_source_allowlist_and_extra_target_sync(self) -> None:
+        # 模拟项目内含多个 skill，但 profile 仅通过 allowlist 暴露指定核心子集，并同步到全局 Agent + extra_targets
+        repo_skills = self.tmp / "subrepo" / ".claude" / "skills"
+        for name in ("issue-workflow", "issue-analysis", "internal-only"):
+            d = repo_skills / name
+            d.mkdir(parents=True)
+            (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {name}\n---\nbody\n", encoding="utf-8")
+
+        extra_claude = self.tmp / "workspace-code" / ".claude" / "skills"
+        extra_claude.mkdir(parents=True)
+
+        profile = self.tmp / "profile-allowlist.json"
+        profile.write_text(
+            json.dumps(
+                {
+                    "name": "allowlist-test",
+                    "local_sources": [
+                        {
+                            "id": "subrepo-core",
+                            "label": "子仓核心套件",
+                            "path": str(repo_skills),
+                            "priority": 55,
+                            "optional": True,
+                            "skip_symlinks": True,
+                            "allowlist": ["issue-workflow", "issue-analysis", "nonexistent-optional"],
+                        }
+                    ],
+                    "extra_targets": [
+                        {
+                            "label": "code-.claude",
+                            "path": str(extra_claude),
+                            "source_ids": ["subrepo-core"],
+                            "only_if_exists": True,
+                        }
+                    ],
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+        r = self._run("bootstrap", "--offline", "--profile", str(profile))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+        # 白名单内同步到位，非白名单严禁同步
+        self.assertTrue(_is_link(self.home / ".dsh" / "skills" / "issue-workflow"))
+        self.assertTrue(_is_link(self.home / ".dsh" / "skills" / "issue-analysis"))
+        self.assertFalse((self.home / ".dsh" / "skills" / "internal-only").exists())
+
+        self.assertTrue(_is_link(extra_claude / "issue-workflow"))
+        self.assertTrue(_is_link(extra_claude / "issue-analysis"))
+        self.assertFalse((extra_claude / "internal-only").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

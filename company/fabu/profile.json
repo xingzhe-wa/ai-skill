@@ -17,6 +17,23 @@
       "priority": 60,
       "optional": true,
       "skip_symlinks": true
+    },
+    {
+      "id": "fms-server-issue-workflow",
+      "label": "fms-server 工单全生命周期套件",
+      "path": "/Users/wa/fabu/code/psa-ahtfms/fms-server/.claude/skills",
+      "env": "FMS_SERVER_SKILLS_DIR",
+      "priority": 55,
+      "optional": true,
+      "skip_symlinks": true,
+      "allowlist": [
+        "issue-workflow",
+        "ones-issue-pull",
+        "issue-analysis",
+        "issue-sim-verify",
+        "issue-deliver",
+        "onboarding-doc"
+      ]
     }
   ],
   "extra_targets": [
@@ -24,7 +41,8 @@
       "label": "code-.claude",
       "path": "/Users/wa/fabu/code/.claude/skills",
       "source_ids": [
-        "fabu-workspace"
+        "fabu-workspace",
+        "fms-server-issue-workflow"
       ],
       "only_if_exists": true
     }

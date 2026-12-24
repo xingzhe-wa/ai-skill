@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: buffer-selection-timeout-audit
+expected_outcome: |
+  基于源码核对测试环境日志格式（第一行后带 eval message=mvindex(message, 0)），给出全量按车统计 buffer 选位失败次数的 Macro SPL，以及通过 traceId 关联 gRPC lockBuffer 请求/响应的 Micro 单车链路 SPL（不在第一行放车号以免漏掉无车号响应行），并附源码 file:line 依据。

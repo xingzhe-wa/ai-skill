@@ -40,6 +40,7 @@ company/fabu/
 |---|---|
 | `diag-pipeline-handoff` | 诊断平台（`fms-diagnose`）与执行流水线（`psa-pipeline`）跨仓架构边界与交接契约 |
 | `e2e-sim-repro` | `fms-e2e-platform` 轻仿真复现与修后验证 SOP |
+| `fms-splunk-query` | FMS/PSA 代码锚定双层 Splunk 查询驱动（Fact Grain 口径收敛、Macro 全量统计 + Micro 单车全链路、黄金样本校验） |
 | `fms-ui-accept` | FMS 测试环境一键 UI 验收（headless 独立 Chrome，不抢焦点；YAML 用例 + 自动选车 + DOM 断言 + 后端取证，7 个验收点约 2 分钟） |
 | `monthly-okr` | 月度 OKR 四源采集、复盘统一版式与 ONES Wiki 读写 |
 | `psa-env-log-triage` | **日志取证环境闸门**：公司内网 vs 客户现场 SIT 的通路选择、环境地图与证据链倒推约束 |

@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: ef-callin-surge-and-vehicle-trace
+expected_outcome: |
+  输出三套口径一致、可直接复制到 PSA LIVE Splunk (index=ops_gtosplus_fms, tll-fabu-fms) 的 SPL：
+  1) 全车 EF call in 明细（按 event_id 去重，只保留 dest_locn_type_c="EF" 且 buffer_required_i 为 false 或省略的记录，附 box_count 与 block_m）；
+  2) 同口径按时段聚合统计趋势 SPL；
+  3) 单车 EF 全链路 SPL（车号+190036数字ID双锚点，使用 1.13 带 isBlock 与中文描述的 endfeed clear request 正则并用 streamstats 折叠心跳）。
+  附源码 file:line 依据及边界说明。

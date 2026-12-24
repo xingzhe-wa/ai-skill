@@ -126,3 +126,21 @@
 - **适配模式元规则**:陌生环境首次运行禁止直接探测/注入,必须先跑 `scripts/detect_env.py`(自动探测网络服务/DHCP DNS/Clash GUI/订阅目录/内核 DNS 端口/fake-ip 网段)生成草稿,公司标识(主域/认证网关/代表域名与 IP)询问用户后 `--set` 注入,确认落盘后方可执行;非 Clash 系(Surge 等)明确声明不覆盖;
 - **patch_vpn_rule.py 参数化**:顶部常量区全部改为 `load_env()` 从 env 文件加载(必填 domain_suffix/intranet_dns/tun_exclude_cidrs),`--env` 可覆盖;消息文案同步变量化;
 - **验收四条全过**:①冷启动模拟(独立子代理仅读 SKILL.md,首步即走适配模式,四问全对);②零硬编码扫描(SKILL.md 0 命中,patch 脚本 0,仅剩 RFC1918 通用常量与产品特征清单);③方法论不变量完整;④本机不回归(--check 双 0,本机 env.local.yaml 已迁移)。
+
+
+## 2026-12-21 · 收录并全局同步 diagnose-psa-issue-sync（明确工程定位与 Bridge 零缓存红线）
+
+起因：`diagnose-psa-issue-sync` 原仅存于 `psa-issue-collector/.agents/skills/` 内，跨仓排查时工作区与其他 Agent 不可见，且需显式固化 `dev2` 只读同步桥接（Bridge）零 OSS 缓存要求。
+
+- 放入工作区权威源 `/Users/wa/fabu/code/.agents/skills/diagnose-psa-issue-sync/`，并保持与 `/Users/wa/fabu/code/psa-issue-collector/.agents/skills/diagnose-psa-issue-sync/` 内容一致；
+- 显式登记权威工程位置（本机 `/Users/wa/fabu/code/psa-issue-collector`、`dev2` `/home/wuan/psa-issue-collector`、OSS 只读挂载 `/psa/psa-issues`、Web 监控台 `http://192.168.3.52:8799/`）与 Bridge 零落地缓存铁律及 `du -sh` 巡检口径；
+- 已跑 `sync-skills.py` 铺开软链至全部本机 Agent 并备份到 `company/fabu/workspace/diagnose-psa-issue-sync`。
+
+## 2026-12-23 · 新增并全局同步 fms-splunk-query（代码锚定双层 Splunk SPL 生成驱动）
+
+起因：排查 `CPYF10-278550`（EF 区域 IGV 入贝与激增分析）时，先按箱/任务粒度写了 SPL 才对齐到「call in 算一次」，且发现 1.9 旧手册与 1.13 线上日志存在格式漂移；有必要将「语义定界与 Fact Grain 收敛 → Schema-on-Read 源码锚定 → Macro/Micro 双层 SPL 合成 → 黄金样本回归自检」沉淀为工作区专属技能。
+
+- 新建权威源 `/Users/wa/fabu/code/.agents/skills/fms-splunk-query/`（`SKILL.md`、`references/schema-and-pitfalls.md`、`scripts/verify_spl_fixtures.py` 及 3 个规范 `evals/` 黄金用例）；
+- 通过 `scripts/verify_spl_fixtures.py` 在内置黄金样本与 `CPYF10-278550` LIVE `3026.json` 导出日志上验证正则与 JSON 提取全绿（`indicator=41, ef_clear=82, failures=0`）；
+- 已跑 `sync-skills.py` 铺开软链至全部本机 Agent 并备份至 `company/fabu/workspace/fms-splunk-query`。
+

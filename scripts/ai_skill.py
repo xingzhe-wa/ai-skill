@@ -55,6 +55,7 @@ class LocalSourceSpec:
     optional: bool = False
     skip_symlinks: bool = False
     pointer: str | None = None
+    allowlist: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -126,6 +127,7 @@ def _load_config(manifest_path: Path, profile_path: Path | None, *, home: Path, 
             optional=bool(item.get("optional", False)),
             skip_symlinks=bool(item.get("skip_symlinks", False)),
             pointer=item.get("pointer"),
+            allowlist=tuple(item.get("allowlist", [])),
         )
         for item in data.get("local_sources", [])
     ]
@@ -162,6 +164,7 @@ def _load_config(manifest_path: Path, profile_path: Path | None, *, home: Path, 
                     optional=bool(item.get("optional", True)),
                     skip_symlinks=bool(item.get("skip_symlinks", False)),
                     pointer=item.get("pointer"),
+                    allowlist=tuple(item.get("allowlist", [])),
                 )
             )
         for item in pdata.get("extra_targets", []):
@@ -495,9 +498,24 @@ def _validate_skill_md(skill_dir: Path) -> tuple[bool, str]:
     return True, ""
 
 
-def _scan_skills_flat(root: Path, *, skip_symlinks: bool) -> dict[str, Path]:
+def _scan_skills_flat(
+    root: Path,
+    *,
+    skip_symlinks: bool,
+    allowlist: tuple[str, ...] = (),
+) -> dict[str, Path]:
     out: dict[str, Path] = {}
     if not root.is_dir():
+        return out
+    if allowlist:
+        for rel in allowlist:
+            p = root / rel
+            if not p.is_dir():
+                continue
+            if skip_symlinks and _is_link(p):
+                continue
+            if (p / "SKILL.md").is_file():
+                out[p.name] = p.resolve()
         return out
     for p in sorted(root.iterdir(), key=lambda x: x.name):
         if p.name.startswith(".") or not p.is_dir():
@@ -822,7 +840,9 @@ def _collect_local_sources(
                     root,
                     dry_run=dry_run,
                 )
-        skills_by_id[spec.id] = _scan_skills_flat(root, skip_symlinks=spec.skip_symlinks)
+        skills_by_id[spec.id] = _scan_skills_flat(
+            root, skip_symlinks=spec.skip_symlinks, allowlist=spec.allowlist
+        )
     return skills_by_id, roots_by_id
 
 

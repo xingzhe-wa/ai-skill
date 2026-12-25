@@ -144,3 +144,11 @@
 - 通过 `scripts/verify_spl_fixtures.py` 在内置黄金样本与 `CPYF10-278550` LIVE `3026.json` 导出日志上验证正则与 JSON 提取全绿（`indicator=41, ef_clear=82, failures=0`）；
 - 已跑 `sync-skills.py` 铺开软链至全部本机 Agent 并备份至 `company/fabu/workspace/fms-splunk-query`。
 
+## 2026-12-25 · 新增企微智能机器人长连接接入规范 Skill（wecom-aibot-ws）
+
+起因：在 `psa-pipeline` 接入企微项目群通知时曾误配第二套群 Webhook URL；按企业微信官方智能机器人接入文档（`doc_id=21661`），已有 `Bot ID + Bot Secret` WebSocket 长连接原生同时支持私聊（`chat_type: 1`）与群聊 `chatid`（`chat_type: 2`）主动推送，只需在 `aibot_msg_callback` 自动捕获群 `chatid` 即可一通道收敛。
+
+- 新增跨项目个人权威 Skill `/Users/wa/workfile/ai/ai-skill/personal/skills/wecom-aibot-ws/SKILL.md`（覆盖 `doc_id=21661` 长连接建连认证、JSON `ping` 保活、RFC6455 `FIN` 分片拼装、群 `chatid` 自动捕获与 `chat_type=2` Markdown `<@userid>` 单条折叠预算、`846607` 排障与单实例租约锁）；
+- 关键决策：归入跨公司通用的 `personal/skills/` 唯一权威源，不引入冗余 Webhook；
+- 已完成 `sync-skills.py --dry-run` / `sync-skills.py` / `--audit` 全量软链校验（9 个 Agent 目录均指向同一权威源，0 散落实体）；未自动 `git commit`，待用户确认后提交。
+

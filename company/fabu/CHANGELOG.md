@@ -160,3 +160,18 @@
 - 同步更新 `psa-pipeline-context/SKILL.md` 的发布闭环条款，在遇 `401/403` 时直接联动激活 `rancher-kubeconfig-refresh`；
 - 已完成 `sync-skills.py --dry-run` / `sync-skills.py` / `--audit` 全量软链校验（含 `code-.claude`，全部纯净软链，0 散落实体），并已同步备份至 `company/fabu/workspace/`；未自动 `git commit`，待用户确认后提交。
 
+## 2026-12-28 · 新增本地云控单自动开发交付编排 Skill（wuan-auto-dev）
+
+起因：云上 GLM 处理复杂云控代码修复与验证能力不足，需在本机强模型上建一条「每日定时巡航 → 双源定性 → 本地隔离开发与 E2E 验绿 → 三绿严格自动合入测试分支并监听 CI 改 ONES 已提测」的个人自动化流水线。
+
+- 新建公司工作区权威 Skill `/Users/wa/fabu/code/.agents/skills/wuan-auto-dev/`（`SKILL.md`、`scripts/auto_dev.py`、`scripts/test_auto_dev.py`），内置内网/VPN fail-fast 硬检、ONES (`wuan` + `待处理`) 扫描与双源定性（`psa-pipeline` 结构化结论优先 + ONES 评论兜底）、平台诊断触发监听、GitLab CI 轮询、跨日幂等台账与连败 2 次熔断；
+- 单据编码、远程镜像构建、E2E 先红后绿与合入交付直接复用 `issue-workflow` CLI 总线；
+- 离线单测 5/5 全绿，已跑 `sync-skills.py` 铺开软链并备份至 `company/fabu/workspace/wuan-auto-dev`；未自动 `git commit`。
+
+## 2026-12-28 · 修正 wecom-aibot-ws 规范（双通道真 `@` + 自建应用明文 userid 解析）
+
+起因：现场排查 `PSA问题记录归档ONES BOT` 推送 `@huangzheng` 沦为死文本时实证企微官方 `101463` + `@wecom/aibot-node-sdk@1.0.7` + `91770`：`aibot_send_msg` 的 `markdown` 实为 `markdown_v2` 子集，协议层面**不支持** `@群成员` 与 `text`/`mentioned_list`；且非超管智能机器人回调的 `from.userid` 为密文 `wo...`，不能把 ONES 邮箱前缀或中文群昵称当企微 `userid`。
+
+- 修正 `/Users/wa/workfile/ai/ai-skill/personal/skills/wecom-aibot-ws/SKILL.md`：明确「智能机器人长连接负责私聊卡片/群内互动/`chatid` 捕获 + 群内真 `@` 强提醒改走传统群 Webhook（`text` `mentioned_list`/`mentioned_mobile_list` 或旧版 `markdown` `<@明文userid>`）+ 自建应用（`get_userid_by_email` 带命中与 24h 负缓存、`batch/openuserid_to_userid`）获取企微明文 `userid`」双通道规范，移除原「长连接 `markdown` `<@userid>` 可群强提醒」的错误前提；
+- 补充群聊 `绑定 <别名>` 与 `reverse_actor` 兼容中文别名反查、群 Webhook `key=` 脱敏与零瞎猜红线；待后续同步软链与提交确认。
+

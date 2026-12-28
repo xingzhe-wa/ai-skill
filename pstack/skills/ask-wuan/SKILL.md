@@ -21,8 +21,6 @@ disable-model-invocation: true
 | | 需求模糊、决策分支多 | `/grilling` | 按设计树前沿逐轮反问并给推荐答案，逼出隐藏假设 |
 | **02 规格拆解** | 准备改历史代码，怕踩当年取舍坑 | `/why` | 从 git 历史与交接记录取证回答“当年为什么这么写” |
 | | 跨函数/跨模块边界写代码前 | `/architect` | 先锁定数据结构、类型签名与状态归属再写逻辑 |
-| | 讨论达成共识，准备落盘锁边界 | `/to-spec` | 合成正式规格书（无外部 Tracker 时直落 `.scratch/<slug>/`） |
-| | 需求太大，需分步或多 Agent 推进 | `/to-tickets` | 拆成带阻塞边的垂直切片小工单 |
 | **03 实现验收** | 核心逻辑开发 / 明确 Bug 修复 | `/tdd`（伴生 `codebase-design`） | 严格红→绿→重构，按行为 Seam 垂直切片测试 |
 | | 缺端到端真机回归验收手段 | `/create-verification-skill` | 生成项目级用户视角 Feature Map 与真机验收脚本 |
 | | 改动不大但怕波及 diff 外老功能 | `/blast-radius` | 追查 diff 外爆炸面并用真实运行代码证明安全前提 |
@@ -31,8 +29,7 @@ disable-model-invocation: true
 | | 离开一阵子想快速同步进展与拍板项 | `/ketchup` | 大白话同步变化 + 列出所有等你拍板的决策项 |
 | | 换宿主 / 换目录 / 交同事 / 拆支线 | `/handoff` | 写便携交接单到 `$TMPDIR`（引用路径、绝不自动 commit） |
 | | 跨会话/多阶段自治长任务留痕 | `/show-me-your-work` | 维护可审计的追加式决策日志 TSV |
-| **05 治理复盘** | 定期巡检、重构前找浅模块腐化 | `/improve-codebase-architecture` | 扫描高频改动热点，产出可视化深模块重构报告 |
-| | 跑完大功能或踩坑会话后复盘 | `/retro`（伴生 `writing-for-agents`） | 提炼导航指针、自动化检查与环境优化建议 |
+| **05 治理复盘** | 跑完大功能或踩坑会话后复盘 | `/retro`（伴生 `writing-for-agents`） | 提炼导航指针、自动化检查与环境优化建议 |
 | | AI 同类错误反复犯 ≥ 2 次 | `/correct` | 把坑固化为架构/类型/Lint/单测并反证报红 |
 | | 规则/文档/AGENTS.md 膨胀啰嗦 | `/no-prose` | 可机械条款转代码拦截，消融删除冗余文字 |
 

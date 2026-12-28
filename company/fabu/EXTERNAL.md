@@ -19,13 +19,13 @@
 `mattpocock/skills` 已纳入仓根 [`manifest.json`](../../manifest.json)，**无需手工 `git clone`**——在新机器上直接运行仓根统一自举命令即可自动拉取、校验并铺软链（`superpowers` 套件已于 2026-12-24 从默认运行清单移除，避免与 `pstack` / `ask_question` 全局规则冲突）：
 
 ```bash
-# 换机 / 换公司（自动以 HTTPS 浅克隆 mattpocock 白名单 10 项并铺链）
+# 换机 / 换公司（自动以 HTTPS 浅克隆 mattpocock 白名单 7 项并铺链）
 python3 scripts/ai_skill.py bootstrap
 # 日常显式拉取上游最新提交（带 Fail-Closed 白名单校验）
 python3 scripts/ai_skill.py update
 ```
 
-仅需手工补齐下方第二节中的非 Git 单文件第三方 Skill（`impeccable`、`frontend-design`、`firecrawl` 等）。
+仅需手工补齐下方第二节中的非 Git 单文件第三方 Skill（`impeccable` 等）。
 
 ---
 
@@ -35,19 +35,19 @@ python3 scripts/ai_skill.py update
 
 ---
 
-## 一（续）、mattpocock/skills（精选白名单 10 个 Skill）
+## 一（续）、mattpocock/skills（精选白名单 7 个 Skill）
 
 - **来源**：`https://github.com/mattpocock/skills.git`
 - **版本**：`main`（commit `dc4eb4d`）
 - **本地位置**：`~/.agents/mattpocock-skills/`（本机软链指向 `/Users/wa/workfile/ai/skills`，独立 git clone，**不要**拷进自建仓）
-- **白名单（10 个，由 `sync-skills.py` 按精确路径软链，不铺全仓 40 项）**：
-  - 阶段核心（7 个）：`productivity/grilling`、`engineering/to-spec`、`engineering/to-tickets`、`engineering/tdd`、`productivity/handoff`、`engineering/improve-codebase-architecture`、`engineering/retro`
+- **白名单（7 个，由 `ai_skill.py` 按精确路径软链，不铺全仓 40 项；已移除依赖外部 tracker 或 `Skill` 工具的 `to-spec`、`to-tickets`、`improve-codebase-architecture`）**：
+  - 阶段核心（4 个）：`productivity/grilling`、`engineering/tdd`、`productivity/handoff`、`engineering/retro`
   - 必需支撑（3 个）：`engineering/codebase-design`、`engineering/domain-modeling`、`productivity/writing-for-agents`
 
 **安装命令**：
 ```bash
 git clone https://github.com/mattpocock/skills.git ~/.agents/mattpocock-skills
-python3 ~/.agents/sync-skills.py    # 脚本按白名单自动同步这 10 个 Skill
+python3 ~/.agents/sync-skills.py    # 脚本按白名单自动同步这 7 个 Skill
 ```
 
 ---

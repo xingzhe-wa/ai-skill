@@ -4,7 +4,7 @@
 
 ## 一、换电脑 / 换公司一键无缝自举
 
-统一引擎 [`scripts/ai_skill.py`](scripts/ai_skill.py) 依据声明式清单 [`manifest.json`](manifest.json) 自动以 HTTPS 浅克隆外部源（`mattpocock/skills` 白名单 10 项）、执行 Fail-Closed 白名单校验，并将仓内跨公司通用套件（`pstack/skills/` 20 项 + `personal/skills/` 8 项）软链到本机全部已装 Agent：
+统一引擎 [`scripts/ai_skill.py`](scripts/ai_skill.py) 依据声明式清单 [`manifest.json`](manifest.json) 自动以 HTTPS 浅克隆外部源（`mattpocock/skills` 白名单 7 项）、执行 Fail-Closed 白名单校验，并将仓内跨公司通用套件（`pstack/skills/` 20 项 + `personal/skills/` 8 项）软链到本机全部已装 Agent：
 
 ```bash
 git clone https://github.com/xingzhe-wa/ai-skill.git

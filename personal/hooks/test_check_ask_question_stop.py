@@ -472,6 +472,179 @@ class AskQuestionStopHookTest(unittest.TestCase):
             )
             self.assertEqual(res2, {})
 
+    def test_structural_invariants_without_verb_whitelist(self):
+        # 1. 不依赖动词白名单的裸悬空冒号（如「拍定」「敲定」）以及 0 字补调提示词
+        dangling_samples = [
+            "已核实三处配置差异。\n\n先用首轮 4 个核心分支把架构骨架拍定，再往下细化字段、UI 改动与验收方案：",
+            "接下来我们一起敲定下面这批架构边界：",
+            "请点击选择下方 3 个问题（第 2 题我已给出推荐）：",
+        ]
+        for text in dangling_samples:
+            with self.subTest(text=text):
+                tp = self._write_transcript(
+                    [
+                        {"type": "USER_INPUT", "step_index": 1, "content": "/grill-me"},
+                        {"type": "PLANNER_RESPONSE", "step_index": 2, "content": text},
+                    ]
+                )
+                res = hook.evaluate_stop_payload(
+                    {"terminationReason": "NO_TOOL_CALL", "continuationActive": False, "transcriptPath": tp}
+                )
+                self.assertEqual(res.get("decision"), "continue", f"missed: {text}")
+                self.assertIn("0 字正文", res.get("reason", ""))
+
+        # 2. ketchup 待拍板列表 + 多编号问句 + 显式多选
+        multi_samples = [
+            "目前有 **3 件事**需要你拍板。\n\n### 等你拍板的事项\n1. 下一步验收路径。\n2. 跨分支合入策略。\n3. 是否排查 429。",
+            "进展同步完成。\n1. 是否认同先落本地预览再走联调环境？\n2. 是否允许顺手补最小定位属性？",
+            "所以有三条路，请你选\n| 方案 | 做法 |\n| A | 手动上传 |\n你选哪个？",
+        ]
+        for text in multi_samples:
+            with self.subTest(text=text):
+                tp = self._write_transcript(
+                    [
+                        {"type": "USER_INPUT", "step_index": 1, "content": "/ketchup"},
+                        {"type": "PLANNER_RESPONSE", "step_index": 2, "content": text},
+                    ]
+                )
+                res = hook.evaluate_stop_payload(
+                    {"terminationReason": "NO_TOOL_CALL", "continuationActive": False, "transcriptPath": tp}
+                )
+                self.assertEqual(res.get("decision"), "continue", f"missed: {text}")
+
+    def test_structural_invariants_allow_passive_status_and_urls(self):
+        allowed_samples = [
+            "状态汇总表显示阶段一已完成、阶段二待拍板，均保留在工作区未提交；需要我提交时告知即可。",
+            "本次排查全部结束，可参考文档详情 https://example.com:",
+            "定时巡检任务已完成，完成时间 12:30:",
+            "已完成本周回归，改动列表如下\n修改文件：",
+            "全部测试通过。执行结果：",
+            "本轮调整说明如下，注意：",
+            "1. 已补齐接口参数校验。\n2. 已补齐单测并全部通过。\n\n是否现在提交并推送？",
+            (
+                "已完成修复，改动留在工作区。\n"
+                "- **不变量 2**：拦截 ≥2 条编号问句、等你拍板的事项/你选哪个？、以及含「需要/等你拍板」的列表；\n"
+                "- **不变量 3**：保留跨子回合状态机。\n\n"
+                "需要我现在把本次已修改文件提交推送并同步到开发机吗？"
+            ),
+        ]
+        for text in allowed_samples:
+            with self.subTest(text=text):
+                tp = self._write_transcript(
+                    [
+                        {"type": "USER_INPUT", "step_index": 1, "content": "查一下状态"},
+                        {"type": "PLANNER_RESPONSE", "step_index": 2, "content": text},
+                    ]
+                )
+                self.assertEqual(
+                    hook.evaluate_stop_payload(
+                        {"terminationReason": "NO_TOOL_CALL", "continuationActive": False, "transcriptPath": tp}
+                    ),
+                    {},
+                )
+
+    def test_runtime_fixes_r1_r2_r3(self):
+        # R1: 单 L CANCELED 必须视为失败，不得豁免后续漏调
+        tp_r1 = self._write_transcript(
+            [
+                {"type": "USER_INPUT", "step_index": 1, "content": "hi"},
+                {"type": "PLANNER_RESPONSE", "step_index": 2, "status": "CANCELED", "tool_calls": [{"name": "ask_question"}], "content": ""},
+                {"type": "PLANNER_RESPONSE", "step_index": 3, "status": "DONE", "content": "请选择接下来的行动："},
+            ]
+        )
+        self.assertEqual(
+            hook.evaluate_stop_payload({"terminationReason": "NO_TOOL_CALL", "continuationActive": False, "transcriptPath": tp_r1}).get("decision"),
+            "continue",
+        )
+
+        # R2: exit_plan_mode / 普通 SYSTEM_MESSAGE 中出现字面量 Stop hook blocked termination: 不得污染状态机
+        tp_r2 = self._write_transcript(
+            [
+                {"type": "USER_INPUT", "step_index": 1, "content": "继续"},
+                {"type": "PLANNER_RESPONSE", "step_index": 2, "status": "DONE", "content": "请选择接下来的行动："},
+                {"type": "SYSTEM_MESSAGE", "step_index": 3, "content": "Stop hook blocked termination: 【防漏检门禁】..."},
+                {"type": "PLANNER_RESPONSE", "step_index": 4, "status": "DONE", "tool_calls": [{"name": "ask_question"}], "content": ""},
+                {"type": "GENERIC", "step_index": 5, "status": "DONE", "content": "A1: 继续"},
+                {"type": "SYSTEM_MESSAGE", "step_index": 6, "content": "<SYSTEM_MESSAGE>\nPlan note: inspect `Stop hook blocked termination:` in hook.\n</SYSTEM_MESSAGE>"},
+                {"type": "PLANNER_RESPONSE", "step_index": 7, "status": "DONE", "content": "请选择接下来的行动："},
+            ]
+        )
+        self.assertEqual(
+            hook.evaluate_stop_payload({"terminationReason": "NO_TOOL_CALL", "continuationActive": True, "transcriptPath": tp_r2}).get("decision"),
+            "continue",
+        )
+
+        # R3: transcript_full.jsonl 存在 1 行偏移且同 (step_index, type) 重复时必须按出现序准确补全
+        with tempfile.TemporaryDirectory() as td:
+            tp = Path(td) / "transcript.jsonl"
+            fp = Path(td) / "transcript_full.jsonl"
+            compact = [
+                {"type": "USER_INPUT", "step_index": 1, "content": "hi"},
+                {"type": "PLANNER_RESPONSE", "step_index": 718, "status": "DONE", "content": "第一段正常完成。"},
+                {"type": "PLANNER_RESPONSE", "step_index": 718, "status": "DONE", "content": "truncated...", "truncated_fields": ["content"]},
+            ]
+            full = [
+                {"type": "CHECKPOINT", "step_index": 0, "content": "extra line causing 1-line shift"},
+                {"type": "USER_INPUT", "step_index": 1, "content": "hi"},
+                {"type": "PLANNER_RESPONSE", "step_index": 718, "status": "DONE", "content": "第一段正常完成。"},
+                {"type": "PLANNER_RESPONSE", "step_index": 718, "status": "DONE", "content": "第二段完整内容。\n\n请选择接下来的行动："},
+            ]
+            tp.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in compact) + "\n", encoding="utf-8")
+            fp.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in full) + "\n", encoding="utf-8")
+            self.assertEqual(
+                hook.evaluate_stop_payload({"terminationReason": "NO_TOOL_CALL", "continuationActive": False, "transcriptPath": str(tp)}).get("decision"),
+                "continue",
+            )
+
+    def test_false_positive_fixes_fp1_to_fp4(self):
+        allowed_cases = [
+            "本次改动纯属内部重构，无需等你拍板，核心修改如下：\n- 优化了缓存淘汰策略\n- 补齐了 8 条单元测试\n\n全部测试已通过。",
+            "现状缺口汇总：\n1. 模块 A 已部署上线。\n2. 80 号稿还有 D1–D14 待你拍板，将在后续专门处理。\n- 已同步更新文档。\n- 已校验工作区状态。",
+            "本次排查回答了你提出的两个疑问：\n1. 为什么重启后连接池没有释放？\n因为 `close()` 漏掉了超时分支，已在 L42 修复。\n2. 为什么重试次数配置不生效？\n因为环境变量名写错。\n\n以上问题均已修复并验证通过。",
+            "全部 14 项单元测试已通过 :white_check_mark:",
+            "本次排查已完成，异常堆栈与配置如下：\n\n    server:\n      port: 8080\n      tls:",
+            "本次回归测试全部通过，排查结论如下：",
+            "你之前反馈的以下 2 个问题均已确认并修复完成：\n- 登录态刷新竞态\n- 列表分页重复",
+            "文档里写着「请确认下一步行动：」，说明旧版提示词仍有残留，建议后续清理。",
+        ]
+        for text in allowed_cases:
+            with self.subTest(text=text):
+                tp = self._write_transcript(
+                    [
+                        {"type": "USER_INPUT", "step_index": 1, "content": "检查一下"},
+                        {"type": "PLANNER_RESPONSE", "step_index": 2, "status": "DONE", "content": text},
+                    ]
+                )
+                self.assertEqual(
+                    hook.evaluate_stop_payload({"terminationReason": "NO_TOOL_CALL", "continuationActive": False, "transcriptPath": tp}),
+                    {},
+                )
+
+    def test_false_negative_fixes_fn1_to_fn3(self):
+        blocked_cases = [
+            "## 下一步请你拍板\n- **选方案 B（推荐）**：直接重构\n- **选方案 A**：保持兼容",
+            "**唯一需要你先拍板（影响后续 3 步）的选择题**：\n- 方案 A\n- 方案 B",
+            "### 6. 需要你做什么决定或提供什么\n1. 请拍板 **D1–D7** 是否按推荐冻结。\n2. 是否同意启动沙箱测试。",
+            "1. **Wave 0**：是否确认沿当前分支推进？\n2. **模块拍板**：D1–D6 是否全部按推荐定案，还是有哪几条想调整？拍板后即可并行或按序切入。",
+            "您看是：**A）先在本地验证**，还是 **B）直接上线灰度**？",
+            "**请确认：守卫用 A（-s read-only）还是 B（完全放开）？**",
+            "请确认你希望我用哪种方式推送改动：\n1. **推荐**：先在测试分支验证。\n2. 或者直接合并主干。",
+            "请确认是否要：\n1. 保留现有缓存策略\n2. 切换到异步刷新",
+        ]
+        for text in blocked_cases:
+            with self.subTest(text=text):
+                tp = self._write_transcript(
+                    [
+                        {"type": "USER_INPUT", "step_index": 1, "content": "继续"},
+                        {"type": "PLANNER_RESPONSE", "step_index": 2, "status": "DONE", "content": text},
+                    ]
+                )
+                self.assertEqual(
+                    hook.evaluate_stop_payload({"terminationReason": "NO_TOOL_CALL", "continuationActive": False, "transcriptPath": tp}).get("decision"),
+                    "continue",
+                    f"missed: {text}",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

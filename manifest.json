@@ -44,11 +44,8 @@
       "priority": 20,
       "allowlist": [
         "productivity/grilling",
-        "engineering/to-spec",
-        "engineering/to-tickets",
         "engineering/tdd",
         "productivity/handoff",
-        "engineering/improve-codebase-architecture",
         "engineering/retro",
         "engineering/codebase-design",
         "engineering/domain-modeling",

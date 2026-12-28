@@ -17,5 +17,5 @@ disable-model-invocation: true
 
 然后，按上述 4 点把原始需求**收敛为一条高密度指令**：
 - 凡是可以通过小实验或抛弃式原型决出胜负的技术分叉，要求执行方直接做实验观测并给出推荐；
-- 凡是实验无法替代的产品取舍或个人偏好决策，保留给用户拍板；**若存在需要用户拍板的选择项，必须在同回合调用当前宿主的结构化提问工具**（Antigravity 用 `ask_question`，其余见 [multi-agent-adapter.md](../ask-wuan/references/multi-agent-adapter.md)，推荐项放第一并标 `(Recommended)`），**严禁**只把待选问题埋在 Prompt 文本里等用户手动打字回复；
+- 凡是实验无法替代的产品取舍或个人偏好决策，保留给用户拍板；**若存在需要用户拍板的选择项**，请遵循防吞工具解耦原则：如果改写后的正文超过 `300` 字，先将完整改写稿写入 Artifact 或将前文精简至 `≤250` 字，再以 **`0` 字或极短前置**调用当前宿主的结构化提问工具（Antigravity 用 `ask_question`，其余见 [multi-agent-adapter.md](../ask-wuan/references/multi-agent-adapter.md)，推荐项放第一并标 `(Recommended)`）一次拍板，**严禁**把长文与待选问题混在同一回合末尾，或只埋在文本里等用户手动打字回复；
 - 保持聚焦，不私自扩张业务范围。

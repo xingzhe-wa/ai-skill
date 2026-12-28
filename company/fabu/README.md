@@ -3,8 +3,8 @@
 本目录作为 `ai-skill` 仓根统一自举引擎（[scripts/ai_skill.py](../../scripts/ai_skill.py) + [manifest.json](../../manifest.json)）的**飞步（fabu.ai）专属可选 Profile 覆盖层**，只存放与飞步公司强绑定的 Skill 与工作区备份。
 
 > - **跨公司个人通用自建 Skill（7 个）** 已迁至仓根 [`personal/skills/`](../../personal/skills/)，换公司只需 `git clone ai-skill && python3 scripts/ai_skill.py bootstrap` 即可零耦合无缝带走；
-> - **外部上游 git 仓（`mattpocock/skills` 精选 10 项、`obra/superpowers`）** 已交由 `manifest.json` 自动拉取与更新，不再需要手工 clone；
-> - **其余手工安装单文件第三方 Skill（`impeccable` / `firecrawl` 等）** 仍登记在 [`EXTERNAL.md`](EXTERNAL.md)，不入本仓。
+> - **外部上游 git 仓（`mattpocock/skills` 精选 7 项）** 已交由 `manifest.json` 自动拉取与更新，不再需要手工 clone；
+> - **其余手工安装单文件第三方 Skill（`impeccable` 等）** 仍登记在 [`EXTERNAL.md`](EXTERNAL.md)，不入本仓。
 
 ## 目录结构
 

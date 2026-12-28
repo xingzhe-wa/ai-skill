@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 (v3.1.1)
+
+- **消除长文与 `ask_question` 同回合自相矛盾，并清理不兼容上游与重叠自动触发（基于 `babf571f` 与 7/14 天全栈审计）**：
+  - 修改 `grilling`、`grill-me`、`ketchup`、`sharpen`、`in-your-own-words` 5 个交互 Skill，对齐「双模式防吞工具协议」：`grilling`/`grill-me`/`in-your-own-words` 查清事实后统一使用 `0` 字或 `≤120` 字直接调结构化提问工具；`ketchup`/`sharpen` 在存在多方案待拍板时压短正文（`≤250` 字）把选项直接装进卡片，或先写 Artifact 再以 `0` 字正文调工具；
+  - `grill-me` 与 `vibehub` 新增 `disable-model-invocation: true` 改为显式斜杠触发，消除重复自动发现与短正文干扰；
+  - 从 `manifest.json` 的 `mattpocock-skills` 白名单移除 3 个不兼容项（`to-spec`、`to-tickets`、`improve-codebase-architecture`），保留 7 项干净技能并同步更新 `ask-wuan` 与外部源清单。
+
 ## 2026-12-24 (v3.1.0)
 
 - **去总控叠层，回归宿主原生**：

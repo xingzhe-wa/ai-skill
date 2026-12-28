@@ -23,9 +23,9 @@ description: 本机 Skill 全 Agent 同步与备份的标准操作流程。当�
 |---|---|---|
 | 个人通用 | `~/.agents/skills/` | 跨项目、跨公司都能用的 skill |
 | 公司工作区 | `/Users/wa/fabu/code/.agents/skills/` | PSA/FMS 等公司项目专属 |
-| 第三方 | 不放入！见 `ai-skill/company/fabu/EXTERNAL.md` | superpowers、impeccable 等 |
+| 第三方 | 不放入！见 `ai-skill/company/fabu/EXTERNAL.md` | impeccable、mattpocock 等 |
 
-> `~/.agents/skills/` 是**汇总视图**：自建的是实体目录，另有大量软链指向 `pstack`、`superpowers`、工作区。判断一个 skill 是不是自建，看它是实体还是软链（`-type d ! -type l`）。
+> `~/.agents/skills/` 是**汇总视图**：自建的是实体目录，另有大量软链指向 `pstack`、上游 `mattpocock-skills` 与工作区。判断一个 skill 是不是自建，看它是实体还是软链（`-type d ! -type l`）。
 
 ## 二、标准流程
 

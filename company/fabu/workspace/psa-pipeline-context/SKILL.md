@@ -41,5 +41,6 @@ description: >-
   - 关键路径改动须在 scratchpad 整仓副本（`PYTHONDONTWRITEBYTECODE=1`）做变异测试（P17/P93/P107）。
   - 改 `web/src/` 或 `pipeline/fill_rules.json` 必须 `npm run build` 且 `pipeline/web/dist/` 同提交入库。
   - 收尾跑 `tools/round_check.py --base <起点> --tests [--web]`；涉及 `diag/` 或 `vendor/` 加跑漂移/金样本检查。
-  - **遵循全局最高优先级提交门禁**：禁止自动 `git commit` / `git push` / 合并发布分支；所有自检通过后把 diff 留在工作区向用户汇报并获得明确确认后再提交、推送或执行 `scripts/deploy_dev13.sh` 发布到 `dev13:8791`（不绕过测试门禁、不在有会话在跑时重启）。
+  - **遵循全局最高优先级提交门禁**：禁止自动 `git commit` / `git push` / 合并发布分支；所有自检通过后把 diff 留在工作区向用户汇报并获得明确确认后再提交与推送（不绕过测试门禁）。
+  - **版本号递增与 K8s 部署监听终态约束**：获准提交推送前必须递增 `pipeline/__init__.py` 的 `VERSION`（同步 `docs/CURRENT.md`）并在 commit message 中显式带版本号（如 `v0.7.2`）；向 K8s 发布分支（`test` `:30841` / 预留 `release` `:30840`）推送后不得以 `git push` 成功作为结束，必须部署并持续监听 CI 与 K8s 滚动更新，直到 Deployment 镜像切至 `:<sha8>`、Pod 达到 `1/1 Ready` 且 NodePort `/health` 返回 `ok: true`、`version == 新版本号` 及匹配的新 `web` 入口哈希才算完成（若 CI 或 kubeconfig 401/403 失败，必须立即汇报阻塞）。
 - **同步文档**：`CLAUDE.md`、`docs/pitfalls.md`、`docs/design-gate.md`、`docs/CURRENT.md` 随引起变更的提交同步更新。

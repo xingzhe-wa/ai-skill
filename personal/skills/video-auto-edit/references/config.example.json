@@ -1,0 +1,28 @@
+{
+  "api_keys": {
+    "pexels": "",
+    "pixabay": "",
+    "freesound": ""
+  },
+  "asr": {
+    "backend": "auto",
+    "model": "small",
+    "language": "zh"
+  },
+  "paths": {
+    "cache_dir": "~/.cache/video-auto-edit",
+    "local_library_dirs": [
+      "~/.cache/video-auto-edit/library"
+    ],
+    "jianying_drafts_dir": ""
+  },
+  "defaults": {
+    "fps": 30,
+    "min_silence_sec": 0.45,
+    "silence_threshold_db": -35,
+    "keep_padding_ms": 100,
+    "bgm_volume": 0.14,
+    "sfx_volume": 0.65,
+    "broll_volume": 0.0
+  }
+}

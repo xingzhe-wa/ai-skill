@@ -152,3 +152,11 @@
 - 关键决策：归入跨公司通用的 `personal/skills/` 唯一权威源，不引入冗余 Webhook；
 - 已完成 `sync-skills.py --dry-run` / `sync-skills.py` / `--audit` 全量软链校验（9 个 Agent 目录均指向同一权威源，0 散落实体）；未自动 `git commit`，待用户确认后提交。
 
+## 2026-12-28 · 新增 Rancher Kubeconfig 过期自动刷新 Skill（rancher-kubeconfig-refresh）
+
+起因：在部署验证 `psa-pipeline` `v0.7.2` 时，本机与 GitLab CI Runner（`dev13`/`dev15`/`dev16`）的 `~/.kube/k8s-cluster-1.yaml` Token（11-26 签发）同时过期返回 `HTTP 401/403`，导致 K8s 无法自动滚动部署与观测；需将该恢复流程固化为遇到鉴权失效时自动触发的标准工作区 Skill。
+
+- 新增公司工作区权威 Skill `/Users/wa/fabu/code/.agents/skills/rancher-kubeconfig-refresh/SKILL.md`，覆盖 `401/403` 自动识别、内置浏览器引导用户登录 `https://rancher.fabu.ai`、零回显验证双 context `HTTP 200`、全端（本机 + `dev13`/`dev15`/`dev16`）`0600` 原子分发及 `sha256[:8]` 对账、沙盒文件清理与 K8s 终态复验闭环；
+- 同步更新 `psa-pipeline-context/SKILL.md` 的发布闭环条款，在遇 `401/403` 时直接联动激活 `rancher-kubeconfig-refresh`；
+- 已完成 `sync-skills.py --dry-run` / `sync-skills.py` / `--audit` 全量软链校验（含 `code-.claude`，全部纯净软链，0 散落实体），并已同步备份至 `company/fabu/workspace/`；未自动 `git commit`，待用户确认后提交。
+

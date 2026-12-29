@@ -175,3 +175,26 @@
 - 修正 `/Users/wa/workfile/ai/ai-skill/personal/skills/wecom-aibot-ws/SKILL.md`：明确「智能机器人长连接负责私聊卡片/群内互动/`chatid` 捕获 + 群内真 `@` 强提醒改走传统群 Webhook（`text` `mentioned_list`/`mentioned_mobile_list` 或旧版 `markdown` `<@明文userid>`）+ 自建应用（`get_userid_by_email` 带命中与 24h 负缓存、`batch/openuserid_to_userid`）获取企微明文 `userid`」双通道规范，移除原「长连接 `markdown` `<@userid>` 可群强提醒」的错误前提；
 - 补充群聊 `绑定 <别名>` 与 `reverse_actor` 兼容中文别名反查、群 Webhook `key=` 脱敏与零瞎猜红线；待后续同步软链与提交确认。
 
+## 2026-12-29 · 固化 wuan-auto-dev 附件日志必拉取与 /Users/wa/ones-attachments 统一落盘
+
+起因：排查 `CPYF10-278602` 发现若存在附件日志（如 117.9 MB Splunk JSONL）必须实际拉取并结合源码逐行实证后再下结论，且大量现场附件散落在各仓 `issues/fms/<slug>/attachments` 中极占空间、清理不便。
+
+- 增强 `/Users/wa/fabu/code/.agents/skills/wuan-auto-dev/scripts/auto_dev.py` 与 `SKILL.md`：新增 `pull-logs`（先建软链再全量拉附件，遇到悬空软链自动自愈）与 `clean-attachments`（盘点/批量迁移/按单号或天数清理），默认将全部实体附件落盘在 `/Users/wa/ones-attachments/<slug>/`（工作区 `issues/fms/<slug>/attachments` 为符号链接）；
+- 更新 `/Users/wa/fabu/code/GEMINI.md`：写入工作区最高约束——有附件日志必拉下配合源码实证再定界、物理附件统一落盘 `/Users/wa/ones-attachments/`；
+- 离线单测扩至 18/18 全绿，完成全 Agent 软链同步并备份至 `company/fabu/workspace/wuan-auto-dev/`；未自动 `git commit`。
+
+## 2026-12-29 · wuan-auto-dev 新增 PROCESSED_TICKETS.md 双向台账、单号 recheck 与半自动 close
+
+起因：避免重复扫描需要可读且受 skill 目录管理的已处理台账，并支持对任意已处理单号重新验收，以及对已定界的非云控/完结单半自动评论并流转 ONES「关闭」。
+
+- 在 `/Users/wa/fabu/code/.agents/skills/wuan-auto-dev/` 维护 `PROCESSED_TICKETS.md` 与 `~/.local/state/wuan-auto-dev/ledger.json` 双向同步（含 `CLOSED` 跳过与防失真转义，个人运行时台账不备份进共用 `ai-skill` 仓）；
+- 在 `scripts/auto_dev.py` 新增 `recheck <KEY>`（重置为 `RECHECK_PENDING`、清零熔断计数、保留历史记录、可选 `--pull-logs`）与 `close <KEY>`（默认 dry-run 预览，确认后 `--send` 经环境变量透传 `ONES_OPENAPI_KEY` 调 `ones_writeback.py` 先评后关并记为 `CLOSED`）；
+- 更新 `SKILL.md`，离线单测扩至 20/20 全绿并同步全 Agent 软链；未自动 `git commit`。
+
+## 2026-12-29 · wuan-auto-dev 企微提测私信重构为交付清单 + E2E 链接 + SQL 变更
+
+起因：原企微提测私信的「改动概要」为整段纯文本，且「改动服务与模块」在多仓/文档场景下内容重复、缺少直接可点击的 E2E 报告链接与 SQL 变更摘要。
+
+- 调整 `/Users/wa/fabu/code/.agents/skills/wuan-auto-dev/scripts/wecom_dm.py`、`scripts/auto_dev.py` 与 `SKILL.md`：提测通知支持多仓 `--repo` / `--issue-dir` / `--item` 列表展示交付物，自动提取 `.pipeline/repro_evidence.json` / `verify-ledger.jsonl` 中的 E2E 测试报告链接，并将底层明细替换为 SQL 变更摘要（剔除重复模块汇总）；
+- 更新 `scripts/test_auto_dev.py`（离线单测 `20 OK`），同步全 Agent 软链并备份至 `company/fabu/workspace/wuan-auto-dev/`（仍排除个人台账 `PROCESSED_TICKETS.md`）。
+

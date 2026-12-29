@@ -198,3 +198,17 @@
 - 调整 `/Users/wa/fabu/code/.agents/skills/wuan-auto-dev/scripts/wecom_dm.py`、`scripts/auto_dev.py` 与 `SKILL.md`：提测通知支持多仓 `--repo` / `--issue-dir` / `--item` 列表展示交付物，自动提取 `.pipeline/repro_evidence.json` / `verify-ledger.jsonl` 中的 E2E 测试报告链接，并将底层明细替换为 SQL 变更摘要（剔除重复模块汇总）；
 - 更新 `scripts/test_auto_dev.py`（离线单测 `20 OK`），同步全 Agent 软链并备份至 `company/fabu/workspace/wuan-auto-dev/`（仍排除个人台账 `PROCESSED_TICKETS.md`）。
 
+## 2026-12-29 · 新增 psa-sit-deploy Skill 并收敛 /mcp/jumpserver-deploy 鉴权提示与孤儿 Pod 处理
+
+起因：首次通过新建的 `/mcp/jumpserver-deploy` 完成 PSA SIT `release-fms-1.14` 8 镜像发布后，将可复用流程沉淀为工作区标准 Skill，并补齐 OpenShift 未登录直报 `oc login` 提示、83 天历史 `ContainerStatusUnknown` 孤儿 Pod 隔离与 KoKo 瞬态握手 EOF 自动重连。
+
+- 新建 `/Users/wa/fabu/code/.agents/skills/psa-sit-deploy/SKILL.md`（Harbor 构包/`sa.fabu.ai` 同步 → `jms_deploy_status` 检查 `auth_ok`/提示同事 `oc login` → `set_images` + `apply` → `watch_s` 轮询与 Pod 镜像实证），同步全 Agent 软链并备份至 `company/fabu/workspace/psa-sit-deploy/`；
+- 更新 `company/fabu/README.md` 补全 `psa-sit-deploy` 与 `wuan-auto-dev` 清单；未自动 `git commit`。
+
+## 2026-12-29 · 升级 psa-sit-deploy 至一站式 MCP 发布流（Harbor + sa.fabu.ai Task 19 + OpenShift 友好断链）
+
+起因：在 `/mcp/jumpserver-deploy` 中封入 `sa_registry` 模块，新增 `jms_deploy_find_images`、`jms_deploy_sync_images` 与一站式 `jms_deploy_release`（按推荐方案先完成 Harbor 核验与 `sa.fabu.ai` 串行同步，遇 OpenShift 鉴权失效不改脏 `global.yaml` 并返回 `oc login` 与 `resume_params` 续跑）。
+
+- 更新 `/Users/wa/fabu/code/.agents/skills/psa-sit-deploy/SKILL.md`：将 SOP 收敛为首选 `jms_deploy_release`（含 `dry_run`、`paused_for_auth` 续跑与 `context_mismatch` 处理），保留分步调用方式并补充 `~/.config/psa-mcp-archive/config.json` 中 `sa_registry` 配置检查；
+- 同步全 Agent 软链并更新备份至 `company/fabu/workspace/psa-sit-deploy/SKILL.md`；未自动 `git commit`。
+

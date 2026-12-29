@@ -45,7 +45,9 @@ company/fabu/
 | `monthly-okr` | 月度 OKR 四源采集、复盘统一版式与 ONES Wiki 读写 |
 | `psa-env-log-triage` | **日志取证环境闸门**：公司内网 vs 客户现场 SIT 的通路选择、环境地图与证据链倒推约束 |
 | `psa-pipeline-context` | PSA 智能诊断平台架构、安全门禁与跨仓运维手册 |
+| `psa-sit-deploy` | PSA 现场 SIT 环境（`psa10` / `test-fabu-fms`）标准化发布流程（构包同步 + `oc login` 门禁 + `/mcp/jumpserver-deploy` 改签/发布/轮询） |
 | `weekly-report` | 全仓周提交自动采集与 ONES Wiki 原生块周报实时同步 |
+| `wuan-auto-dev` | wuan 个人云控 ONES 工单自动巡航、隔离交付与企微私信汇报 |
 
 ## 同步规则（三步法，缺一不可）
 

@@ -64,10 +64,20 @@ $AUTO scan --assignee wuan --status 待处理 --limit 2
    $AUTO ledger mark <KEY> CODING_DONE --branch <dev_branch>
    ```
    - `squash-branch` 按各仓 `commit_rules.py` 严格校验标题与正文（`fms-server` 为 `<类型>(<模块>): <单号> <描述>`，`fms-display` 为 conventional commits），自动创建 `refs/wuan-auto-dev-backup/...` 备份并核验文件树完全一致后再推送。
-4. **远程开发机构建镜像 & 严格 E2E 验绿**：
-   - 走 `build_fms_image.sh <模块> --push`（脏工作区硬禁 `--push`）；
-   - `plancheck` → `env-plan`（硬禁 `multi-routing` / `obstacle-probe`）→ `env-claim` → 缺陷必证「旧镜像 `repro-red` → 新镜像 `verified`」→ **`env-release --restore` 立即还原并释放租约** → `deliver-check` 零红灯。
-   - 若无法跑 E2E（或只能豁免 `e2e`）、命中 2 次失败熔断或 E2E 未转绿：停在开发分支、确保已释放 E2E 环境、`ledger mark <KEY> WAIT_HUMAN --fail --note "..."`，**绝不进入 Step 4**。
+4. **远程开发机构建镜像 & 确定性 E2E 验绿**（统一走 `auto_dev.py` 子命令，禁止现场临时手写驱动脚本）：
+   ```bash
+   # 4.1 dev13 远程一键构镜像（固化 umask 0022 + JDK17 + Maven3.9 + dist a+rX 校验；命中 Harbor 自动复用；脏工作区硬禁 --push）
+   $AUTO remote-build --server-repo <fms_server_wt> --modules fms-jobflow,fms-system [--display-repo <fms_display_wt>] --push
+
+   # 4.2 只读规划环境池（无 ~/.claude.json 时自动兜底 50.13/50.16/50.12，仍硬禁 reserved）+ master 配套镜像 + Fast-Fail 分层顺序
+   $AUTO e2e-plan <KEY> --base-branch master
+
+   # 4.3 托管执行 E2E（自动申请租约留底 → 自动补齐 master 兼容 scheduling/routing 镜像 → 前端 HTTP 200 快检 → Tier1→Tier2→Tier3 分层跑测并写规范 passed 台账 → finally 等待收尾 run 后自动 --restore 还原归还）
+   $AUTO e2e-run <KEY> --server-repo <fms_server_wt> --image FMS_JOBFLOW_IMAGE=... --image FMS_SYSTEM_IMAGE=... [--image FMS_DISPLAY_IMAGE=...]
+   ```
+   - 缺陷单仍须实证「旧镜像 `repro-red` → 新镜像 `verified`」，最后过 `deliver-check` 零红灯；
+   - 如需关闭自动补齐配套镜像加 `--no-auto-compat`，如需指定环境加 `--env sit4@fms-platform-13`，如需仅预览计划加 `--dry-run`；
+   - 若无法跑 E2E（或只能豁免 `e2e`）、命中 2 次失败熔断或 E2E 未转绿：停在开发分支、确认 `pending_restores` 为空、`ledger mark <KEY> WAIT_HUMAN --fail --note "..."`，**绝不进入 Step 4**。
 
 ### Step 4：三绿严格合入测试分支 → 直改 ONES「已提测」→ 企微私信推送
 

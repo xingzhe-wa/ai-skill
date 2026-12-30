@@ -61,6 +61,10 @@ _CONFIG_KEYS = (
     "psa_session_cookie",
     "gitlab_url",
     "gitlab_token",
+    "e2e_platforms",
+    "master_compat_images",
+    "remote_build_host",
+    "remote_workspace_root",
 )
 
 ONES_CLIENT_DIR = Path(
@@ -1825,6 +1829,42 @@ def main(argv: list[str] | None = None) -> int:
     p_cl.add_argument("--fms-repo", default=cfg.get("fms_server_repo") or str(DEFAULT_FMS_SERVER_REPO))
     p_cl.add_argument("--send", action="store_true", help="实际写入 ONES 并同步记录到 PROCESSED_TICKETS.md")
 
+    p_rb = sub.add_parser("remote-build", help="在 dev13 远程构建/推送 fms-server 多模块与 fms-display 镜像（固化 umask/JDK17/Maven3.9 + Harbor 复用）")
+    p_rb.add_argument("--server-repo", default="", help="本地 fms-server（或 worktree）路径")
+    p_rb.add_argument("--modules", default="", help="逗号分隔的后端模块，如 fms-jobflow,fms-system")
+    p_rb.add_argument("--display-repo", default="", help="本地 fms-display（或 worktree）路径")
+    p_rb.add_argument("--push", action="store_true", help="构建后推送至 Harbor（脏工作区硬禁推送）")
+    p_rb.add_argument("--allow-dirty", action="store_true", help="允许脏工作区仅本地试构（不可与 --push 同用）")
+    p_rb.add_argument("--rebuild", action="store_true", help="忽略 Harbor 已有同 tag 镜像强制重打")
+    p_rb.add_argument("--ref", default="", help="分离 HEAD 时显式指定分支名")
+    p_rb.add_argument("--remote-host", default=cfg.get("remote_build_host") or DEFAULT_REMOTE_HOST)
+    p_rb.add_argument("--remote-root", default=cfg.get("remote_workspace_root") or "")
+    p_rb.add_argument("--dry-run", action="store_true", help="仅检查状态/Harbor复用并打印远端构建脚本，不执行 SSH")
+
+    p_ep = sub.add_parser("e2e-plan", help="只读规划 E2E 环境池（免 ~/.claude.json 兜底）+ master 配套镜像 + Fast-Fail 分层顺序")
+    p_ep.add_argument("issue", help="工单目录或单号（如 issues/fms/278631 或 278631）")
+    p_ep.add_argument("--fms-repo", default=cfg.get("fms_server_repo") or str(DEFAULT_FMS_SERVER_REPO))
+    p_ep.add_argument("--base-branch", default="master", help="fms-server 基线分支（默认 master）")
+    p_ep.add_argument("--scene", default="tuas", help="目标场景过滤（默认 tuas）")
+    p_ep.add_argument("--server", action="append", default=[], help="限定平台名（可多次传入，如 fms-platform-13）")
+    p_ep.add_argument("--holder", default=f"{cfg.get('actor') or 'wuan'}-auto-dev")
+    p_ep.add_argument("--no-auto-compat", action="store_true", help="关闭 master 自动补齐 scheduling/routing 兼容镜像")
+
+    p_er = sub.add_parser("e2e-run", help="托管驱动 E2E 验收（租约留底 + 自动配套镜像 + 前端 HTTP 200 快检 + Fast-Fail 分层 + finally 防竞态还原）")
+    p_er.add_argument("issue", help="工单目录或单号（如 issues/fms/278631 或 278631）")
+    p_er.add_argument("--fms-repo", default=cfg.get("fms_server_repo") or str(DEFAULT_FMS_SERVER_REPO))
+    p_er.add_argument("--server-repo", default="", help="本次代码 worktree 路径（用于计算 verify-ledger code_fp）")
+    p_er.add_argument("--env", default="", help="指定环境键（如 sit4@fms-platform-13）；省略则自动规划")
+    p_er.add_argument("--image", action="append", default=[], help="镜像覆盖（KEY=IMAGE，可多次传入，优先级最高）")
+    p_er.add_argument("--base-branch", default="master", help="fms-server 基线分支（默认 master）")
+    p_er.add_argument("--holder", default="", help="租约 holder（默认 <actor>-<issue_num>）")
+    p_er.add_argument("--only", action="append", default=[], help="仅跑指定 case id（可多次传入）")
+    p_er.add_argument("--no-auto-compat", action="store_true", help="关闭 master 自动补齐 scheduling/routing 兼容镜像")
+    p_er.add_argument("--no-tier-sort", action="store_true", help="保持 testplan.json 原始顺序，不按快→慢分层")
+    p_er.add_argument("--no-fast-fail", action="store_true", help="Tier 1/2 失败后仍继续跑后续长用例")
+    p_er.add_argument("--keep-lease", action="store_true", help="调试用：跑完暂不释放租约（默认自动还原并释放）")
+    p_er.add_argument("--dry-run", action="store_true", help="仅打印执行计划（环境/覆盖镜像/分层用例），不占环境不跑测")
+
     sub.add_parser("report", help="打印今日台账简报")
 
     args = ap.parse_args(argv)
@@ -2099,6 +2139,79 @@ def main(argv: list[str] | None = None) -> int:
             no_transit=bool(args.no_transit),
             send=bool(args.send),
             fms_repo=args.fms_repo,
+            config=cfg,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if ok else 1
+
+    if args.cmd == "remote-build":
+        import e2e_pipeline as ep  # noqa: PLC0415
+
+        mods = [m.strip() for m in str(args.modules or "").split(",") if m.strip()]
+        ok, res = ep.build_remote_images(
+            server_repo=Path(args.server_repo).expanduser() if args.server_repo else None,
+            server_modules=mods,
+            display_repo=Path(args.display_repo).expanduser() if args.display_repo else None,
+            push=bool(args.push),
+            allow_dirty=bool(args.allow_dirty),
+            rebuild=bool(args.rebuild),
+            dry_run=bool(args.dry_run),
+            ref_override=str(args.ref or ""),
+            remote_host=str(args.remote_host or ep.DEFAULT_REMOTE_HOST),
+            remote_workspace_root=str(args.remote_root or ep.DEFAULT_REMOTE_WORKSPACE_ROOT),
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if ok else 1
+
+    if args.cmd == "e2e-plan":
+        import e2e_pipeline as ep  # noqa: PLC0415
+
+        idir = Path(args.issue).expanduser()
+        if not idir.is_dir():
+            fms_root = Path(args.fms_repo).expanduser()
+            found_dir = _find_issue_dir_by_key(fms_root, args.issue)
+            idir = found_dir if found_dir else (fms_root / args.issue)
+        res = ep.plan_e2e(
+            idir,
+            config=cfg,
+            holder=str(args.holder),
+            base_branch=str(args.base_branch),
+            scene=str(args.scene),
+            servers_filter=list(args.server or []) or None,
+            auto_compat=not bool(args.no_auto_compat),
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("ok") else 1
+
+    if args.cmd == "e2e-run":
+        import e2e_pipeline as ep  # noqa: PLC0415
+
+        idir = Path(args.issue).expanduser()
+        if not idir.is_dir():
+            fms_root = Path(args.fms_repo).expanduser()
+            found_dir = _find_issue_dir_by_key(fms_root, args.issue)
+            idir = found_dir if found_dir else (fms_root / args.issue)
+        img_overrides: dict[str, str] = {}
+        for spec in args.image or []:
+            if "=" not in spec:
+                print(json.dumps({"ok": False, "error": f"--image 参数格式应为 KEY=IMAGE，收到: {spec!r}"}, ensure_ascii=False))
+                return 2
+            k, v = spec.split("=", 1)
+            img_overrides[k.strip()] = v.strip()
+        holder_val = str(args.holder or "").strip() or f"{cfg.get('actor') or 'wuan'}-{idir.name}"
+        ok, res = ep.run_e2e_suite(
+            idir,
+            env_key=str(args.env or ""),
+            images=img_overrides,
+            server_repo=Path(args.server_repo).expanduser() if args.server_repo else None,
+            base_branch=str(args.base_branch),
+            holder=holder_val,
+            only_ids=list(args.only or []) or None,
+            auto_compat=not bool(args.no_auto_compat),
+            tier_sort=not bool(args.no_tier_sort),
+            fast_fail=not bool(args.no_fast_fail),
+            keep_lease=bool(args.keep_lease),
+            dry_run=bool(args.dry_run),
             config=cfg,
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))

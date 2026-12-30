@@ -212,3 +212,11 @@
 - 更新 `/Users/wa/fabu/code/.agents/skills/psa-sit-deploy/SKILL.md`：将 SOP 收敛为首选 `jms_deploy_release`（含 `dry_run`、`paused_for_auth` 续跑与 `context_mismatch` 处理），保留分步调用方式并补充 `~/.config/psa-mcp-archive/config.json` 中 `sa_registry` 配置检查；
 - 同步全 Agent 软链并更新备份至 `company/fabu/workspace/psa-sit-deploy/SKILL.md`；未自动 `git commit`。
 
+
+## 2026-12-30 · 优化 wuan-auto-dev 远程构镜像与 E2E 仿真验收编排
+
+起因：`CPYF10-278631` 实测 E2E 验收总耗时约 106 分钟（其中约 80 分钟消耗在 `dev13` Maven 3.6 / `umask 0077` 导致前端 `403`、无 `~/.claude.json` 时 `env-plan` 空池误报、`v1.14` 与 `master` 的 `scheduling`/`routing` gRPC 错配、长短用例未分层陪跑、现场脚本 `ledger`/`release` 竞态等摩擦）。
+
+- 新增 `/Users/wa/fabu/code/.agents/skills/wuan-auto-dev/scripts/e2e_pipeline.py` 与 `scripts/test_e2e_pipeline.py`：提供 `remote-build`（固化 `umask 0022`、JDK 17 + Maven 3.9、`dist/index.html` 权限硬断言与 Harbor tag 复用，保留脏工作区硬禁 `--push`）、`e2e-plan`（`~/.claude.json` 缺失时回退 `config.json`/内置平台表，保持 `env-rules.json` 硬禁 `reserved`，自动从 `fabu-deploy/fms-k8s/global-fms.yaml` 解析并缓存 `master` 兼容 `scheduling`/`routing` 镜像，按 Tier 1→2→3 自动分层用例）及 `e2e-run`（前端 `HTTP 200` 快检、Tier 1/2 失败 Fast-Fail、规范 `"passed"` 台账记录、`try/finally` 等在途 run 终结后自动 `--restore` 归还）；
+- 更新 `/Users/wa/fabu/code/.agents/skills/wuan-auto-dev/scripts/auto_dev.py` 与 `SKILL.md`（Step 3.4 收敛为确定性 CLI 子命令）；全量单测 `30/30 PASS` 且完成 `dev13`/`50.13`/`50.16`/`50.12` 只读干跑实证；
+- 完成全 Agent 软链同步（`sync-skills.py` / `--audit` 全一致）并备份至 `company/fabu/workspace/wuan-auto-dev/`（排除 `PROCESSED_TICKETS.md`）；未自动 `git commit`。
